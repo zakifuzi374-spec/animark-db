@@ -1,3 +1,4 @@
+import { Poster } from '../components/Card'
 import { useContext, useEffect, useState } from 'react'
 import { Account, api } from '../lib/entries'
 import type { Item } from '../lib/catalog'
@@ -54,11 +55,18 @@ export function Feed({ items }: { items: Map<string, Item> }) {
             {data.users.map((u) => (
               <article key={u.handle}>
                 {author(u)}
-                {u.picks.map((p) => (
-                  <div key={p.id}>
-                    <b>★ {p.score.toFixed(1)}</b> {title(p.id)}
-                  </div>
-                ))}
+                <div className="picks">
+                  {u.picks.slice(0, 3).map(({ id, score }) => {
+                    const work = items.get(id)
+                    return (
+                      <a key={id} href={'/works/' + encodeURIComponent(id)}>
+                        {work && <Poster work={work} />}
+                        <b>★ {score.toFixed(1)}</b>
+                        <small>{work?.title_ja || '作品を見る'}</small>
+                      </a>
+                    )
+                  })}
+                </div>
               </article>
             ))}
           </div>

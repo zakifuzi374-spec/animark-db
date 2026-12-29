@@ -15,7 +15,7 @@ export function Poster({ work: w }: { work: Item }) {
       }}
     >
       {w.poster_url && !failed ? (
-        <img loading="lazy" alt={w.title_ja} src={w.poster_url} onError={() => setFailed(true)} />
+        <img loading="lazy" alt="" src={w.poster_url} onError={() => setFailed(true)} />
       ) : (
         <strong aria-hidden="true">
           <small>{w.year}年</small>

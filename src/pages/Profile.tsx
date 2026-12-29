@@ -1,6 +1,6 @@
 import { useContext, useState, useEffect } from 'react'
 import { Account, api, localRows } from '../lib/entries'
-import { statuses, type Profile, type Row } from '../lib/record'
+import { wanted, statuses, type Profile, type Row } from '../lib/record'
 import type { Item } from '../lib/catalog'
 import { Poster } from '../components/Card'
 
@@ -26,7 +26,7 @@ export function Login() {
       >
         <h2>ログイン</h2>
         {google && (
-          <a className="primary" target="_self" href="/api/auth/google">
+          <a className="secondary" target="_self" href="/api/auth/google">
             Google でログイン
           </a>
         )}
@@ -67,7 +67,7 @@ export function MyPage({ works, handle }: { works: Item[]; handle?: string }) {
   const rows = profile?.entries ?? a.rows
   const filters: Record<string, (r: Row) => boolean> = {
     すべて: () => true,
-    見たい: (r) => !!r.clip || r.status === 'PLAN_TO_WATCH',
+    見たい: wanted,
     視聴中: (r) => r.status === 'WATCHING',
     視聴済: (r) => r.status === 'COMPLETED' || (!r.status && !!r.mark),
     ランキング: (r) => !!r.score,
@@ -80,7 +80,7 @@ export function MyPage({ works, handle }: { works: Item[]; handle?: string }) {
   const invitation = (
     <div className="invitation">
       <h1>観た・気になるアニメを記録しよう</h1>
-      <a className="primary" href="/explore">
+      <a className="secondary" href="/explore">
         作品を探す
       </a>
       {!a.user && (
@@ -120,7 +120,6 @@ export function MyPage({ works, handle }: { works: Item[]; handle?: string }) {
               {local.length > 0 && (
                 <p>
                   <button
-                    className="primary"
                     disabled={syncing}
                     onClick={async () => {
                       if (!confirm('未登録の作品を同期します。評価とレビューは公開されます。'))

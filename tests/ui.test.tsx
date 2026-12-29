@@ -1,3 +1,4 @@
+import { updateEntry, wanted } from '../src/lib/record'
 import { ranking } from '../src/pages/Home'
 import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -8,7 +9,7 @@ import { build } from '../scripts/build-static-json'
 import type { Work } from '../scripts/work'
 import sample from '../scripts/fixtures/sample-works.json'
 import { Catalog } from '../src/pages/Catalog'
-import { Detail, Review } from '../src/pages/Detail'
+import { Detail, Review, hasJapaneseSynopsis } from '../src/pages/Detail'
 import { Poster } from '../src/components/Card'
 import { label, period, current, normalize, searchable } from '../src/lib/catalog'
 
@@ -29,7 +30,7 @@ it('画像なしなら年とタイトル入りのポスターを描画', () => {
   expect(render(<Poster work={first} />)).toContain(
     '<small>' + first.year + '年</small>' + first.title_ja,
   )
-  expect(render(<Poster work={{ ...first, poster_url: '/test.jpg' }} />)).toContain('<img')
+  expect(render(<Poster work={{ ...first, poster_url: '/test.jpg' }} />)).toContain('alt=""')
 })
 it('検索対象と絞り込みを確認', () => {
   const html = render(<Catalog works={works} explore />)
@@ -113,4 +114,19 @@ it('ジャンルと原作区分は日本語と元のキーの両方で検索で�
   expect(row.genres.map(label)).toEqual(['日常', '魔法少女'])
   for (const term of ['日常', 'ゲーム', 'Slice of Life', 'VIDEO_GAME'])
     expect(searchable(row)).toContain(normalize(term))
+})
+
+it('視聴状況の変更でクリップを解除し、旧データの視聴済も見たいから除外する', () => {
+  const entry = { clip: true }
+  for (const status of ['WATCHING', 'COMPLETED', 'ON_HOLD', 'DROPPED'] as const)
+    expect(updateEntry(entry, { status }).clip).toBe(false)
+  expect(updateEntry(entry, { status: 'PLAN_TO_WATCH' }).clip).toBe(true)
+  expect(wanted({ ...entry, status: 'COMPLETED' })).toBe(false)
+})
+
+it('かなを含むあらすじだけを表示する', () => {
+  expect(hasJapaneseSynopsis('A new adventure.')).toBe(false)
+  expect(hasJapaneseSynopsis('東京')).toBe(false)
+  expect(hasJapaneseSynopsis('東京で冒険が始まる')).toBe(true)
+  expect(hasJapaneseSynopsis('アニメ')).toBe(true)
 })

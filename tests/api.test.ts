@@ -85,6 +85,7 @@ it('D1 で参加・複数ユーザーの再評価・削除を検証する', asyn
         body: '＜script＞',
       })),
     )
+    expect(feed.users).toHaveLength(1)
     expect(feed.users).toContainEqual({
       handle: 'first',
       name: '名前',
