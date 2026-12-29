@@ -1,3 +1,5 @@
+import { Account, useAccount } from './lib/entries'
+import { Login, MyPage } from './pages/Profile'
 import { createRoot } from 'react-dom/client'
 import { useState, useEffect } from 'react'
 import { rank, load, type Item } from './lib/catalog'
@@ -6,6 +8,7 @@ import { Detail } from './pages/Detail'
 import './index.css'
 
 function App() {
+  const account = useAccount()
   const [works, set] = useState<Item[]>()
   const [failed, fail] = useState(false)
   useEffect(() => {
@@ -46,7 +49,7 @@ function App() {
   const explore = path === '/explore'
   const work = works?.find((w) => '/works/' + encodeURIComponent(w.id) === path)
   return (
-    <>
+    <Account.Provider value={account}>
       <header>
         <nav>
           <a href="/" className="logo">
@@ -59,13 +62,24 @@ function App() {
           <a href="/explore" aria-current={explore ? 'page' : undefined}>
             作品検索
           </a>
+          <a href="/me" aria-current={path === '/me' ? 'page' : undefined}>
+            マイページ
+          </a>
         </nav>
       </header>
+      <Login />
       <main>
+        {account.error && (
+          <p role="alert">
+            {account.error} <button onClick={() => account.setError('')}>閉じる</button>
+          </p>
+        )}
         {failed ? (
           <button onClick={() => location.reload()}>読み込み失敗・再試行</button>
         ) : !works ? (
           '読み込み中…'
+        ) : path === '/me' || path.startsWith('/u/') ? (
+          <MyPage key={path} works={works} handle={path === '/me' ? undefined : path.slice(3)} />
         ) : work ? (
           <Detail key={path} works={works} work={work} />
         ) : !path || explore ? (
@@ -76,16 +90,24 @@ function App() {
       </main>
       <footer>
         作品データ Wikidata / Wikipedia (
-        <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>) / AniList / Jikan
+        <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>) / AniList /
+        Jikan
         <p>
           <a className="tmdb" href="https://www.themoviedb.org/">
             TMDB
           </a>{' '}
           This product uses the TMDB API but is not endorsed or certified by TMDB.
         </p>
-        <a href="https://github.com/zakifuzi374-spec/animark-db/issues/new">権利者の方へ・削除要請</a>
+        <a href="https://github.com/zakifuzi374-spec/animark-db/issues/new">
+          権利者の方へ・削除要請
+        </a>
       </footer>
-    </>
+      <nav className="bottom">
+        <a href="/">ランキング</a>
+        <a href="/explore">作品検索</a>
+        <a href="/me">マイページ</a>
+      </nav>
+    </Account.Provider>
   )
 }
 createRoot(document.getElementById('root')!).render(<App />)

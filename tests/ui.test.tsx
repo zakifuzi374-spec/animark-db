@@ -49,7 +49,7 @@ it('日本時間のクール境界で今期を判定', () => {
 it('詳細画面に歴代順位と0.5刻みの入力欄を表示', () => {
   const html = render(<Detail works={works} work={first} />)
   expect(html).toContain('歴代 1 位')
-  expect(html.match(/<option/g)).toHaveLength(10)
+  expect(html.match(/★ [0-5]\.[05]<\/option>/g)).toHaveLength(10)
   expect(html).toContain('★ 0.5')
 })
 it('ネタバレを初期状態で隠し本文をエスケープ', () => {

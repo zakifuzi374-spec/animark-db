@@ -31,3 +31,11 @@ Node.js 24 で実行します。生成処理は public/data/buckets と rankings
 作品の照合には外部 ID を使用します。AniList は主要キャストとスタッフを収録し、Jikan は MAL ID のある作品を対象にします。任意の GitHub Secret `TMDB_ACCESS_TOKEN` を設定すると TMDB の画像 URL を優先します。画像ファイルは取得しません。公開時は SPEC §6 の出典表記と非商用条件を守ってください。
 
 index-lite.json の bucket に対応する buckets/<bucket>.json を読み込みます。1989年まではまとめて1つ、1990年代と2000年代は年代別、2010〜2059年は年別、それ以降は年代別です。ランキングは投票総和から全体平均を求め、信頼しきい値10で上位200件を出力します。D1 からの評価取り込みは含みません。
+
+## 認証と記録
+
+D1 の初期化後、Google の設定なしで「マイページ」からかんたん参加できます。ゲストは新規参加専用で、ログアウト、Cookie の削除、30 日の期限切れ後に同じアカウントへ戻れません。端末内の既存記録はログイン後にマイページから同期できます。既にサーバーにある作品はスキップし、送信成功分だけ端末から削除します。
+
+Google ログインを有効にするには Cloudflare Pages のシークレット（ローカルは .dev.vars）に `GOOGLE_CLIENT_ID` と `GOOGLE_CLIENT_SECRET` を設定し、Google 側にサイトのオリジンに続けて `/api/auth/google/callback` を登録します。SPEC の別名 `/api/auth/callback/google` も受け付けます。
+
+PUT は記録全体を置き換えます。JSON のフィールドは clip、mark、status、episodes、score（未評価は null）、body（最大4000文字）、spoiler です。公開ランキングには採点済み作品のみ掲載し、レビューは作品詳細に公開します。簡易レート制限は Worker インスタンスごとに IP 単位で適用します。

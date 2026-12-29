@@ -49,17 +49,23 @@ export function Actions({ state: { entry, save, error } }: { state: ReturnType<t
       <button aria-pressed={!!entry.clip} onClick={() => save({ clip: !entry.clip })}>
         {entry.clip ? '✓' : '＋'} Clip!
       </button>
-      <button aria-pressed={!!entry.mark} onClick={() => save({ mark: !entry.mark })}>
+      <button
+        aria-pressed={!!entry.mark}
+        onClick={() =>
+          save({ mark: !entry.mark, status: entry.mark ? 'PLAN_TO_WATCH' : 'COMPLETED' })
+        }
+      >
         ✓ Mark!
       </button>
-      {error && <small role="alert">端末に保存できませんでした</small>}
+      {error && <small role="alert">保存できませんでした</small>}
     </div>
   )
 }
 export function Score({ work: w }: { work: Item }) {
   return (
     <div className="score">
-      <b>★</b> {w.votes ? w.score.toFixed(2) : '—'} <small>({w.votes.toLocaleString('ja-JP')})</small>
+      <b>★</b> {w.votes ? w.score.toFixed(2) : '—'}{' '}
+      <small>({w.votes.toLocaleString('ja-JP')})</small>
     </div>
   )
 }
