@@ -16,6 +16,7 @@ function App() {
       .then((rows) => set(rows.sort(rank)))
       .catch(() => fail(true))
   }, [])
+  const [searchLink, remember] = useState('/explore')
   const [pathname, navigate] = useState(location.pathname)
   useEffect(() => {
     function back() {
@@ -34,6 +35,10 @@ function App() {
       const link = event.target instanceof Element ? event.target.closest('a') : null
       if (!link || link.target || link.origin !== location.origin) return
       event.preventDefault()
+      if (link.pathname === location.pathname && link.closest('nav')) {
+        window.scrollTo(0, 0)
+        return
+      }
       history.pushState(null, '', link.href)
       navigate(location.pathname)
       window.scrollTo(0, 0)
@@ -59,7 +64,7 @@ function App() {
           <a href="/" aria-current={!path ? 'page' : undefined}>
             ランキング
           </a>
-          <a href="/explore" aria-current={explore ? 'page' : undefined}>
+          <a href={searchLink} aria-current={explore ? 'page' : undefined}>
             作品検索
           </a>
           <a href="/me" aria-current={path === '/me' ? 'page' : undefined}>
@@ -83,9 +88,11 @@ function App() {
         ) : work ? (
           <Detail key={path} works={works} work={work} />
         ) : !path || explore ? (
-          <Catalog key={path} works={works} explore={explore} />
+          <Catalog key={path} works={works} explore={explore} remember={remember} />
         ) : (
-          <a href="/">作品が見つかりません。ランキングへ戻る</a>
+          <a href="/" aria-current={!path ? 'page' : undefined}>
+            作品が見つかりません。ランキングへ戻る
+          </a>
         )}
       </main>
       <footer>
@@ -103,9 +110,15 @@ function App() {
         </a>
       </footer>
       <nav className="bottom">
-        <a href="/">ランキング</a>
-        <a href="/explore">作品検索</a>
-        <a href="/me">マイページ</a>
+        <a href="/" aria-current={!path ? 'page' : undefined}>
+          ランキング
+        </a>
+        <a href={searchLink} aria-current={explore ? 'page' : undefined}>
+          作品検索
+        </a>
+        <a href="/me" aria-current={path === '/me' ? 'page' : undefined}>
+          マイページ
+        </a>
       </nav>
     </Account.Provider>
   )

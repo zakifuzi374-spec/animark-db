@@ -33,13 +33,22 @@ export const normalize = (s: string) =>
     .replace(/\s/g, '')
 export function searchable(w: Item) {
   return normalize(
-    [w.title_ja, w.title_en, w.title_kana, w.studio, w.credits_search_text, w.themes_search_text].join(
-      ' ',
-    ),
+    [
+      w.title_ja,
+      w.title_en,
+      w.title_kana,
+      w.studio,
+      w.credits_search_text,
+      w.themes_search_text,
+    ].join(' '),
   )
 }
 export function rank(a: Item, b: Item) {
-  return b.bayesian_score - a.bayesian_score || b.votes - a.votes
+  return (
+    Number(!!b.votes) - Number(!!a.votes) ||
+    b.bayesian_score - a.bayesian_score ||
+    b.votes - a.votes
+  )
 }
 export function current(w: Item, date = new Date()) {
   const japan = new Date(date.getTime() + 9 * 3600000)
@@ -64,4 +73,27 @@ export function load<T>(path: string): Promise<T> {
         }),
     )
   return cache.get(path) as Promise<T>
+}
+
+const seasons = ['WINTER', 'SPRING', 'SUMMER', 'AUTUMN']
+export function newest(a: Item, b: Item) {
+  return (
+    b.year - a.year ||
+    seasons.indexOf(b.cour ?? '') - seasons.indexOf(a.cour ?? '') ||
+    Number(!!b.poster_url) - Number(!!a.poster_url)
+  )
+}
+
+export function matchHint(w: Item, term: string) {
+  if (!term || normalize([w.title_ja, w.title_en, w.title_kana].join(' ')).includes(term)) return
+  for (const [name, value] of [
+    ['制作会社', w.studio],
+    ['キャスト・スタッフ', w.credits_search_text],
+    ['主題歌', w.themes_search_text],
+  ]) {
+    if (value && normalize(value).includes(term)) {
+      const hit = value.split(/\s+/).find((part) => normalize(part).includes(term))
+      return hit ? name + ' ・ ' + hit : name + 'に一致'
+    }
+  }
 }
