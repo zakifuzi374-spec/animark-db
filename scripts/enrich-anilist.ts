@@ -6,6 +6,7 @@ type Name = { native?: string; full: string }
 interface Media {
   id: number
   idMal?: number
+  source?: string
   title: {english?: string}
   description?: string
   genres: string[]
@@ -25,6 +26,7 @@ export function applyMedia(work: Work, media: Media) {
   work.mal_id = media.idMal ?? work.mal_id
   work.title_en = media.title.english
   work.genres = media.genres
+  if (media.source) work.source_type = media.source
   work.synopsis = media.description?.replace(/<[^>]*>/g, '').trim()
   if (media.coverImage?.large && work.poster_source !== 'TMDB') {
     work.poster_url = media.coverImage.large
@@ -54,7 +56,7 @@ export async function enrichAnilist(works: Work[]) {
       Page(page:$page, perPage:10) {
         pageInfo { hasNextPage }
         media(type:ANIME, ${field}_in:$ids) {
-          id idMal title { english } description(asHtml:false) genres coverImage { large } bannerImage
+          id idMal source title { english } description(asHtml:false) genres coverImage { large } bannerImage
           relations { edges { relationType node { id type format title { native romaji } } } }
           characters(sort:ROLE, perPage:10) { edges {
             node { name { native full } } voiceActors(language:JAPANESE) { name { native full } }

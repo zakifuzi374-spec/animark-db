@@ -10,7 +10,8 @@
     "test": "vitest run",
     "db:init:local": "wrangler d1 execute DB --local --file=schema.sql",
     "build:data:fixtures": "node scripts/build-static-json.ts --from-fixtures",
-    "sync:data": "node scripts/sync.ts"
+    "sync:data": "node scripts/sync.ts",
+    "prebuild": "test -f public/data/index-lite.json || npm run build:data:fixtures"
   },
   "dependencies": {
     "hono": "^4.13.28",
