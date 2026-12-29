@@ -1,0 +1,23 @@
+{
+  "row": {
+    "item": {"value":"http://www.wikidata.org/entity/Q111"},
+    "title": {"value":"  テスト   作品 "},
+    "articleTitle": {"value":"テスト作品"},
+    "type": {"value":"TV"},
+    "start": {"value":"2024-10-03T00:00:00Z"},
+    "mal": {"value":"12"},
+    "ani": {"value":"34"},
+    "tmdb": {"value":"56"}
+  },
+  "wiki": {"query":{"pages":[{"title":"テスト作品 (アニメ)","pageprops":{"wikibase_item":"Q111"}}]}},
+  "media": {
+    "id":34, "idMal":12, "title":{"english":"Test"}, "genres":["Drama"],
+    "description":"<b>概要</b>", "coverImage":{"large":"https://example.invalid/cover"},
+    "bannerImage":"https://example.invalid/banner",
+    "relations":{"edges":[{"relationType":"SEQUEL","node":{"id":35,"type":"ANIME","format":"MOVIE","title":{"romaji":"Test II"}}}]},
+    "characters":{"edges":[{"node":{"name":{"full":"A"}},"voiceActors":[{"name":{"full":"B","native":"声優"}}]}]},
+    "staff":{"edges":[{"role":"Director","node":{"name":{"full":"C"}}}]}
+  },
+  "themes":{"openings":["1: \"Title\" by A & B (eps 1-12)"],"endings":["曲名 by 歌手 (ep 1)","不明"]},
+  "images":{"poster_path":"/a.jpg","backdrop_path":"/b.jpg"}
+}

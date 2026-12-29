@@ -1,0 +1,46 @@
+name: Sync anime data
+on:
+  schedule:
+    - cron: '13 2 * * 0'
+  workflow_dispatch:
+    inputs:
+      start_year:
+        description: First release year (inclusive)
+        type: number
+        default: 2016
+      end_year:
+        description: Last release year (inclusive)
+        type: number
+        default: 2026
+      limit:
+        description: Maximum discovered works (newest years first)
+        type: number
+        default: 100
+
+permissions:
+  contents: write
+concurrency: sync-anime-data
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm run sync:data
+        env:
+          START_YEAR: ${{ github.event.inputs.start_year }}
+          END_YEAR: ${{ github.event.inputs.end_year }}
+          LIMIT: ${{ github.event.inputs.limit }}
+          TMDB_ACCESS_TOKEN: ${{ secrets.TMDB_ACCESS_TOKEN }}
+      - name: Commit changed data
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add data/works.json
+          git add -f public/data
+          git diff --cached --quiet && exit 0
+          git commit -m 'data: refresh anime catalog'
+          git push
