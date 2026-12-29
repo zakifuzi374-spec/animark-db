@@ -3,7 +3,7 @@ import type { Work } from '../../scripts/work'
 import { label, load, type Item } from '../lib/catalog'
 import { statuses } from '../lib/record'
 import { api, useEntry } from '../lib/entries'
-import { Actions, Poster, Score } from '../components/Card'
+import { Artwork, Poster, Score } from '../components/Card'
 
 export function Review({
   name,
@@ -40,7 +40,13 @@ function External({ url, title }: { url?: string; title: string }) {
     </a>
   ) : null
 }
-function RecordForm({ state }: { state: ReturnType<typeof useEntry> }) {
+export function RecordForm({
+  state,
+  featured = false,
+}: {
+  featured?: boolean
+  state: ReturnType<typeof useEntry>
+}) {
   const dialog = useRef<HTMLDialogElement>(null)
   const { entry, save } = state
   const [score, rate] = useState(entry.score ?? 0)
@@ -55,7 +61,11 @@ function RecordForm({ state }: { state: ReturnType<typeof useEntry> }) {
           dialog.current?.showModal()
         }}
       >
-        {entry.score ? '★ ' + entry.score.toFixed(1) + ' 編集' : '評価・レビューを書く'}
+        {entry.score
+          ? '★ ' + entry.score.toFixed(1) + ' 編集'
+          : featured
+            ? '★ 評価する'
+            : '★ 評価・レビュー'}
       </button>
       <dialog
         onCancel={(e) => e.currentTarget.querySelector('form')?.reset()}
@@ -100,20 +110,18 @@ function RecordForm({ state }: { state: ReturnType<typeof useEntry> }) {
           <small>
             {state.account?.user ? '評価とレビューは公開されます' : 'この端末にのみ保存されます'}
           </small>
-          <label>
-            視聴状況{' '}
-            <select
-              name="status"
-              value={status}
-              onChange={(e) => choose(e.target.value as keyof typeof statuses)}
-            >
-              {Object.entries(statuses).map(([k, v]) => (
-                <option value={k} key={k}>
-                  {v}
-                </option>
-              ))}
-            </select>
-          </label>
+          <div className="chips" role="group" aria-label="視聴状況">
+            {Object.entries(statuses).map(([k, v]) => (
+              <button
+                type="button"
+                key={k}
+                aria-pressed={status === k}
+                onClick={() => choose(k as keyof typeof statuses)}
+              >
+                {v}
+              </button>
+            ))}
+          </div>
           {status === 'WATCHING' && (
             <label>
               視聴話数
@@ -205,31 +213,67 @@ export function Detail({ works, work: w }: { works: Item[]; work: Item }) {
     d?.streaming_links.filter(
       (s) => /^https?:\/\//i.test(s.url) && !s.url.includes('example.invalid'),
     ) ?? []
+  const [selected, select] = useState('作品情報')
+  const tabs = [
+    '作品情報',
+    ...(d?.themes.length ? ['主題歌'] : []),
+    ...(d?.credits.length ? ['キャスト'] : []),
+    ...(d?.relations.length ? ['関連作'] : []),
+    ...((live ? live.reviews : d?.reviews)?.length || (!account?.user && entry.body)
+      ? ['レビュー']
+      : []),
+  ]
+  const tab = tabs.includes(selected) ? selected : '作品情報'
+  const studio = '/explore?studio=' + encodeURIComponent(w.studio ?? '')
+  const season = '/explore?year=' + w.year + (w.cour ? '&cour=' + w.cour : '')
   return (
     <div className="detail">
-      <aside>
-        <Poster work={w} />
-        <Actions state={state} />
-        <RecordForm state={state} />
-      </aside>
-      <div className="intro">
-        <small>
-          {stats.votes > 0 && w.votes > 0 && '歴代 ' + (works.indexOf(w) + 1) + ' 位 / '}
-          {label(w.media_type)}・{w.year}年{label(w.cour)}
-        </small>
-        <h1>{w.title_ja}</h1>
-        {w.title_en && w.title_en !== w.title_ja && <small>{w.title_en}</small>}
-        <Score work={stats} />
-        {live && stats.votes > 0 && live.clip_count + live.mark_count > 0 && (
-          <small>
-            Clip! {live.clip_count} ・ Mark! {live.mark_count}
-          </small>
-        )}
-        {!account?.user && (
-          <button className="login" onClick={() => account?.dialog.current?.showModal()}>
-            ログイン・かんたん参加
+      <div className="hero">
+        <Artwork work={w} />
+        <button
+          className="back"
+          aria-label="戻る"
+          onClick={() => (history.state?.from ? history.back() : location.assign('/'))}
+        >
+          ←
+        </button>
+        <div className="copy">
+          {stats.votes > 0 && w.votes > 0 && <small>歴代 {works.indexOf(w) + 1} 位</small>}
+          <h1>{w.title_ja}</h1>
+          <div className="meta">
+            <Score work={stats} />
+            <a href={season}>
+              {w.year}年{label(w.cour)}
+            </a>
+            {!!d?.episodes && <span>全{d.episodes}話</span>}
+            {w.studio && <a href={studio}>{w.studio} ▸</a>}
+          </div>
+          <div className="actions">
+            <RecordForm state={state} />
+            <button aria-pressed={!!entry.clip} onClick={() => state.save({ clip: !entry.clip })}>
+              {entry.clip ? '✓' : '＋'} 見たい
+            </button>
+            <button
+              aria-pressed={!!entry.mark}
+              onClick={() =>
+                state.save({
+                  mark: !entry.mark,
+                  status: entry.mark ? 'PLAN_TO_WATCH' : 'COMPLETED',
+                })
+              }
+            >
+              ✓ 見た
+            </button>
+          </div>
+          {state.error && <small role="alert">保存できませんでした</small>}
+        </div>
+      </div>
+      <div className="tabs">
+        {tabs.map((t) => (
+          <button key={t} aria-pressed={tab === t} onClick={() => select(t)}>
+            {t}
           </button>
-        )}
+        ))}
       </div>
       <div className="info">
         {failed ? (
@@ -238,13 +282,13 @@ export function Detail({ works, work: w }: { works: Item[]; work: Item }) {
           '読み込み中…'
         ) : (
           <>
-            {d.synopsis && (
+            {tab === '作品情報' && d.synopsis && (
               <section>
                 <h2>あらすじ</h2>
-                {d.synopsis}
+                <Synopsis text={d.synopsis} />
               </section>
             )}
-            {d.relations.length > 0 && (
+            {tab === '関連作' && (
               <section>
                 <h2>関連作品</h2>
                 <div className="related">
@@ -264,7 +308,7 @@ export function Detail({ works, work: w }: { works: Item[]; work: Item }) {
                 </div>
               </section>
             )}
-            {d.themes.length > 0 && (
+            {tab === '主題歌' && (
               <section>
                 <h2>OP / ED 主題歌</h2>
 
@@ -282,89 +326,130 @@ export function Detail({ works, work: w }: { works: Item[]; work: Item }) {
                 ))}
               </section>
             )}
-            <section>
-              <h2>作品情報</h2>
-              <dl>
-                <dt>制作会社</dt>
-                <dd>{d.studio || '—'}</dd>
-                <dt>原作</dt>
-                <dd>{label(d.source_type) || '—'}</dd>
-                <dt>ジャンル</dt>
-                <dd>{w.genres.join('・') || '—'}</dd>
-                <dt>放送・公開</dt>
-                <dd>
-                  {d.start_date || w.year + '年'}
-                  {d.end_date && ' 〜 ' + d.end_date} {d.episodes && '全' + d.episodes + '話'}
-                </dd>
-              </dl>
-              {d.credits.map((c, i) => (
-                <dl key={i}>
-                  <dt>{label(c.role_type)}</dt>
-                  <dd>
-                    {c.person_name} {c.character_name && '（' + c.character_name + '）'}
-                  </dd>
-                </dl>
-              ))}
-              {streams.length > 0 && (
-                <>
-                  <h2>国内配信</h2>
-                  {streams.map((s, i) => (
-                    <External key={i} title={s.service_name} url={s.url} />
-                  ))}
-                </>
-              )}
-            </section>
-            {stats.votes > 0 && (live?.histogram ?? d.histogram)?.some(Boolean) && (
+            {tab === '作品情報' && (
               <section>
-                <h2>評価分布</h2>
-
-                {(live ? [5, 4.5, 4, 3.5, 3, 2.5, 2, 1.5, 1, 0.5] : [5, 4, 3, 2, 1]).map((n) => {
-                  const count = live
-                    ? live.histogram[n * 2 - 1]
-                    : (d.histogram?.[n - 1] ?? 0) + Number(Math.ceil(entry.score ?? 0) === n)
-                  return (
-                    <div className="bar" key={n}>
-                      ★ {n}
-                      <progress
-                        aria-label={'星' + n}
-                        value={count}
-                        max={Math.max(
-                          1,
-                          live ? live.votes : (d.histogram ? w.votes : 0) + Number(!!entry.score),
-                        )}
-                      />
-                      {count}
-                    </div>
-                  )
-                })}
+                <div className="chips">
+                  {w.genres.map((g) => (
+                    <a key={g} href={'/explore?genre=' + encodeURIComponent(g)}>
+                      {g} ▸
+                    </a>
+                  ))}
+                </div>
+                <div className="props">
+                  {w.studio && (
+                    <a href={studio}>
+                      <small>制作会社</small>
+                      {w.studio} ▸
+                    </a>
+                  )}
+                  <a href={season}>
+                    <small>放送・公開</small>
+                    {d.start_date || w.year + '年' + label(w.cour)}
+                    {d.end_date && ' 〜 ' + d.end_date} ▸
+                  </a>
+                  {w.media_type && (
+                    <a href={'/explore?type=' + w.media_type}>
+                      <small>種別</small>
+                      {label(w.media_type)} ▸
+                    </a>
+                  )}
+                  {d.source_type && (
+                    <a href={'/explore?source=' + d.source_type}>
+                      <small>原作</small>
+                      {label(d.source_type)} ▸
+                    </a>
+                  )}
+                </div>
+                {streams.length > 0 && (
+                  <>
+                    <h2>国内配信</h2>
+                    {streams.map((s, i) => (
+                      <External key={i} title={s.service_name} url={s.url} />
+                    ))}
+                  </>
+                )}
+                <small>画像提供元 AniList / TMDB</small>
               </section>
             )}
-            <section>
-              <h2>レビュー</h2>
-              {!account?.user && entry.body && (
-                <Review
-                  key={entry.body + entry.spoiler}
-                  name="自分（端末内）"
-                  score={entry.score ?? null}
-                  body={entry.body}
-                  spoiler={!!entry.spoiler}
-                />
+            {tab === 'キャスト' && (
+              <section>
+                {' '}
+                {d.credits.map((c, i) => (
+                  <dl key={i}>
+                    <dt>{label(c.role_type)}</dt>
+                    <dd>
+                      {c.person_name} {c.character_name && '（' + c.character_name + '）'}
+                    </dd>
+                  </dl>
+                ))}
+              </section>
+            )}
+            {tab === '作品情報' &&
+              stats.votes > 0 &&
+              (live?.histogram ?? d.histogram)?.some(Boolean) && (
+                <section>
+                  <h2>評価分布</h2>
+
+                  {(live ? [5, 4.5, 4, 3.5, 3, 2.5, 2, 1.5, 1, 0.5] : [5, 4, 3, 2, 1]).map((n) => {
+                    const count = live
+                      ? live.histogram[n * 2 - 1]
+                      : (d.histogram?.[n - 1] ?? 0) + Number(Math.ceil(entry.score ?? 0) === n)
+                    return (
+                      <div className="bar" key={n}>
+                        ★ {n}
+                        <progress
+                          aria-label={'星' + n}
+                          value={count}
+                          max={Math.max(
+                            1,
+                            live ? live.votes : (d.histogram ? w.votes : 0) + Number(!!entry.score),
+                          )}
+                        />
+                        {count}
+                      </div>
+                    )
+                  })}
+                </section>
               )}
-              {live
-                ? live.reviews.map((r) => (
-                    <div key={r.handle + r.body + r.spoiler}>
-                      <a href={'/u/' + r.handle}>@{r.handle}</a>
-                      <Review {...r} />
-                    </div>
-                  ))
-                : d.reviews?.map((r, i) => <Review key={i} {...r} />)}
-              {(account?.user || !entry.body) &&
-                !(live ? live.reviews : d.reviews)?.length &&
-                'レビューはまだありません'}
-            </section>
+            {tab === 'レビュー' && (
+              <section>
+                <h2>レビュー</h2>
+                {!account?.user && entry.body && (
+                  <Review
+                    key={entry.body + entry.spoiler}
+                    name="自分（端末内）"
+                    score={entry.score ?? null}
+                    body={entry.body}
+                    spoiler={!!entry.spoiler}
+                  />
+                )}
+                {live
+                  ? live.reviews.map((r) => (
+                      <div key={r.handle + r.body + r.spoiler}>
+                        <a href={'/u/' + r.handle}>@{r.handle}</a>
+                        <Review {...r} />
+                      </div>
+                    ))
+                  : d.reviews?.map((r, i) => <Review key={i} {...r} />)}
+              </section>
+            )}
           </>
         )}
       </div>
     </div>
+  )
+}
+
+function Synopsis({ text }: { text: string }) {
+  const [full, toggle] = useState(false)
+  return (
+    <p>
+      {full ? text : text.slice(0, 220)}
+      {text.length > 220 && (
+        <button aria-expanded={full} onClick={() => toggle(!full)}>
+          {full ? '閉じる' : '… 続きを読む'}
+        </button>
+      )}
+    </p>
   )
 }

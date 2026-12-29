@@ -35,12 +35,13 @@ function App() {
       const link = event.target instanceof Element ? event.target.closest('a') : null
       if (!link || link.target || link.origin !== location.origin) return
       event.preventDefault()
-      if (link.pathname === location.pathname && link.closest('nav')) {
+      if (link.href === location.href && link.closest('nav')) {
         window.scrollTo(0, 0)
         return
       }
-      history.pushState(null, '', link.href)
+      history.pushState({ from: location.pathname + location.search }, '', link.href)
       navigate(location.pathname)
+      window.dispatchEvent(new Event('catalogchange'))
       window.scrollTo(0, 0)
     }
     document.addEventListener('click', follow)
@@ -53,25 +54,45 @@ function App() {
   const path = pathname.replace(/\/$/, '')
   const explore = path === '/explore'
   const work = works?.find((w) => '/works/' + encodeURIComponent(w.id) === path)
+  const links = [
+    ['/', 'ホーム', 'M3 10L12 3L21 10V21H15V14H9V21H3Z'],
+    [searchLink, 'さがす', 'M17 17L22 22M19 11A8 8 0 1 1 3 11A8 8 0 1 1 19 11'],
+    ['/me', 'マイリスト', 'M16 7A4 4 0 1 1 8 7A4 4 0 1 1 16 7M4 21Q4 14 12 14T20 21Z'],
+  ].map(([url, name, icon], i) => (
+    <a
+      key={name}
+      href={url}
+      aria-label={name}
+      aria-current={(!path ? 0 : explore ? 1 : path === '/me' ? 2 : -1) === i ? 'page' : undefined}
+    >
+      <svg
+        width="22"
+        height="22"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.8"
+        strokeLinejoin="round"
+      >
+        <path d={icon} />
+      </svg>
+      <span>{name}</span>
+    </a>
+  ))
   return (
     <Account.Provider value={account}>
-      <header>
-        <nav>
+      {!work && (
+        <header>
           <a href="/" className="logo">
-            <img src="/icon.svg" alt="" />
+            <svg width="30" height="32" viewBox="0 0 30 32" fill="currentColor">
+              <path d="M2 30V5Q2 2 5 2H25Q28 2 28 5V30L15 23Z M11 8V20L21 14Z" fillRule="evenodd" />
+            </svg>
             AniMark
           </a>
-          <a href="/" aria-current={!path ? 'page' : undefined}>
-            ランキング
-          </a>
-          <a href={searchLink} aria-current={explore ? 'page' : undefined}>
-            作品検索
-          </a>
-          <a href="/me" aria-current={path === '/me' ? 'page' : undefined}>
-            マイページ
-          </a>
-        </nav>
-      </header>
+          <nav>{links}</nav>
+          <div className="tools">{links.slice(1)}</div>
+        </header>
+      )}
       <Login />
       <main>
         {account.error && (
@@ -91,7 +112,7 @@ function App() {
           <Catalog key={path} works={works} explore={explore} remember={remember} />
         ) : (
           <a href="/" aria-current={!path ? 'page' : undefined}>
-            作品が見つかりません。ランキングへ戻る
+            作品が見つかりません。ホームへ戻る
           </a>
         )}
       </main>
@@ -109,17 +130,7 @@ function App() {
           権利者の方へ・削除要請
         </a>
       </footer>
-      <nav className="bottom">
-        <a href="/" aria-current={!path ? 'page' : undefined}>
-          ランキング
-        </a>
-        <a href={searchLink} aria-current={explore ? 'page' : undefined}>
-          作品検索
-        </a>
-        <a href="/me" aria-current={path === '/me' ? 'page' : undefined}>
-          マイページ
-        </a>
-      </nav>
+      <nav className="bottom">{links}</nav>{' '}
     </Account.Provider>
   )
 }
