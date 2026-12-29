@@ -15,14 +15,27 @@ const dir = mkdtempSync(join(tmpdir(), 'animark-ui-'))
 afterAll(() => rmSync(dir, { recursive: true, force: true }))
 const works = build(sample as Work[], dir)
 const first = works[0]
-it('ランキングに全作品と評価、順位、保存ボタンを表示', () => {
+it('ホームに特集と10位までのランキングを表示', () => {
   const html = render(<Catalog works={works} explore={false} />)
-  expect(html.match(/class="card"/g)).toHaveLength(15)
-  for (const text of ['data-rank="1"', '5.00', 'Clip!', 'Mark!', '/works/frieren'])
+  expect(html.match(/data-rank=/g)).toHaveLength(10)
+  expect(
+    html.match(/class="card"[^]*?<\/article>/g)?.every((card) => !card.includes('<button')),
+  ).toBe(true)
+  for (const text of [
+    'data-rank="1"',
+    '5.00',
+    'マイリスト',
+    '評価する',
+    '注目の今期・最新作',
+    '人気ランキング TOP 10',
+    '/works/frieren',
+  ])
     expect(html).toContain(text)
 })
-it('画像なしなら頭文字入りのポスターを描画', () => {
-  expect(render(<Poster work={first} />)).toContain('<strong aria-hidden="true">葬</strong>')
+it('画像なしなら年とタイトル入りのポスターを描画', () => {
+  expect(render(<Poster work={first} />)).toContain(
+    '<small>' + first.year + '</small>' + first.title_ja,
+  )
   expect(render(<Poster work={{ ...first, poster_url: '/test.jpg' }} />)).toContain('<img')
 })
 it('検索対象と絞り込みを確認', () => {
@@ -59,16 +72,39 @@ it('ネタバレを初期状態で隠し本文をエスケープ', () => {
   expect(html).toContain('&lt;script&gt;')
 })
 
-it('全件未評価なら新しいクールと画像を優先し順位や星を出さない', () => {
+it('未評価の検索結果は新しいクールと画像を優先し順位や星を出さない', () => {
   const row = { ...first, votes: 0, poster_url: null, cour: 'SPRING' as const }
   const rows = [
     row,
     { ...row, id: 'new', cour: 'AUTUMN' as const },
     { ...row, id: 'image', poster_url: '/a.jpg' },
   ]
-  const html = render(<Catalog works={rows} explore={false} />)
+  const html = render(<Catalog works={rows} explore />)
   expect(html.indexOf('/works/new')).toBeLessThan(html.indexOf('/works/image'))
   expect(html.indexOf('/works/image')).toBeLessThan(html.indexOf('/works/frieren'))
   expect(html).not.toMatch(/data-rank|class="score"|条件をクリア/)
   expect(render(<Detail works={rows} work={row} />)).not.toMatch(/歴代|class="score"|評価分布/)
+})
+it('未投票のホームでも画像付き作品を優先して10作品を紹介する', () => {
+  const rows = works.map((w, i) => ({
+    ...w,
+    votes: 0,
+    poster_url: i === 10 ? '/picture.jpg' : null,
+  }))
+  const html = render(<Catalog works={rows} explore={false} />)
+  const top = html.split('class="rail ranked"')[1].split('</section>')[0]
+  expect(top.match(/data-rank=/g)).toHaveLength(10)
+  expect(top.split('</article>')[0]).toContain('/picture.jpg')
+  expect(top).not.toContain('class="score"')
+})
+it('絞り込みと視聴状況はチップで操作する', () => {
+  const html = render(
+    <>
+      <Catalog works={works} explore />
+      <Detail works={works} work={first} />
+    </>,
+  )
+  expect(html).not.toContain('<select')
+  for (const value of ['作品を見る', '制作会社を検索', '視聴中', 'リセット', '50音順'])
+    expect(html).toContain(value)
 })

@@ -1,4 +1,4 @@
-import { useMemo, useState, useEffect } from 'react'
+import { useMemo, useRef, useState, useEffect } from 'react'
 import { Card } from '../components/Card'
 import {
   newest,
@@ -11,7 +11,13 @@ import {
   type Item,
 } from '../lib/catalog'
 
-const tabs = ['総合歴代', '今期', 'TV', '劇場版', '年代別']
+import { Home } from './Home'
+const decades = ['2020年代', '2010年代', '2000年代']
+function popular(values: (string | null | undefined)[]) {
+  const counts = new Map<string, number>()
+  for (const v of values) if (v) counts.set(v, (counts.get(v) ?? 0) + 1)
+  return [...counts.keys()].sort((a, b) => counts.get(b)! - counts.get(a)!)
+}
 const sorts = ['評価順', '評価数順', '新しい順', '古い順', '50音順']
 const options = (values: (string | null | undefined)[]) =>
   [...new Set(values.filter((v): v is string => !!v))].sort()
@@ -43,9 +49,10 @@ export function Catalog({
   explore: boolean
 }) {
   const previous = typeof history === 'undefined' ? null : history.state
-  const [list, toggle] = useState<boolean>(previous?.list ?? false)
+  const sheet = useRef<HTMLDialogElement>(null)
   const [limit, more] = useState<number>(previous?.limit ?? 40)
-  const [panel, expand] = useState(false)
+  const [draft, edit] = useState<Record<string, string> | null>(null)
+  const [studio, find] = useState('')
   const [filters, set] = useState<Record<string, string>>(readFilters)
   useEffect(() => {
     const url = new URL(location.href)
@@ -53,23 +60,29 @@ export function Catalog({
       if (filters[key]) url.searchParams.set(name, filters[key])
       else url.searchParams.delete(name)
     }
-    history.replaceState({ list, limit }, '', url)
+    history.replaceState({ ...history.state, limit }, '', url)
     if (explore) remember?.(url.pathname + url.search)
-  }, [list, limit, filters, explore, remember])
+  }, [limit, filters, explore, remember])
   useEffect(() => {
     function restore() {
       set(readFilters())
+      more(history.state?.limit ?? 40)
+      sheet.current?.close()
     }
     window.addEventListener('popstate', restore)
-    return () => window.removeEventListener('popstate', restore)
+    window.addEventListener('catalogchange', restore)
+    return () => {
+      window.removeEventListener('catalogchange', restore)
+      window.removeEventListener('popstate', restore)
+    }
   }, [])
-  const active = Object.entries(filters).filter(
-    ([key, v]) => v && !['query', 'tab', '年代', '並び替え'].includes(key),
-  )
+  const active = Object.entries(filters).filter(([, v]) => v)
+  const home = !explore && !active.length && works.length > 0
+  const conditions = draft ?? filters
   const {
     tab = '総合歴代',
     query = '',
-    年代 = '2020年代',
+    年代,
     ジャンル,
     制作会社,
     種別,
@@ -77,7 +90,7 @@ export function Catalog({
     クール,
     原作区分,
     並び替え,
-  } = filters
+  } = conditions
   function change(key: string, value: string) {
     more(40)
     set({ ...filters, [key]: value })
@@ -85,12 +98,11 @@ export function Catalog({
   const index = useMemo(() => works.map((w) => ({ w, text: searchable(w) })), [works])
   const choices = useMemo(
     () => ({
-      年代: options(works.map(decade)).reverse(),
       種別: options(works.map((w) => w.media_type)),
       放送年: options(works.map((w) => String(w.year))).reverse(),
       原作区分: options(works.map((w) => w.source_type)),
-      ジャンル: options(works.flatMap((w) => w.genres)),
-      制作会社: options(works.map((w) => w.studio)),
+      ジャンル: popular(works.flatMap((w) => w.genres)),
+      制作会社: popular(works.map((w) => w.studio)),
     }),
     [works],
   )
@@ -102,7 +114,7 @@ export function Catalog({
         (tab !== '今期' || current(w)) &&
         (tab !== 'TV' || w.media_type === 'TV') &&
         (tab !== '劇場版' || w.media_type === 'MOVIE') &&
-        (tab !== '年代別' || decade(w) === 年代) &&
+        (!年代 || decade(w) === 年代) &&
         (!ジャンル || w.genres.includes(ジャンル)) &&
         (!制作会社 || w.studio === 制作会社) &&
         (!種別 || w.media_type === 種別) &&
@@ -132,115 +144,160 @@ export function Catalog({
       )
       break
   }
-  function select(name: string, values: string[]) {
+  function apply(next: Record<string, string>) {
+    more(40)
+    set(next)
+    sheet.current?.close()
+    edit(null)
+  }
+  function group(name: string, values: string[]) {
+    if (!values.length) return null
     return (
-      <select
-        aria-label={name}
-        value={name === '並び替え' ? sort : filters[name] || ''}
-        onChange={(e) => change(name, e.target.value)}
-      >
-        {name !== '並び替え' && <option value="">{name}</option>}
-        {values.map((v) => (
-          <option key={v} value={v}>
-            {label(v)}
-          </option>
-        ))}
-      </select>
+      <div key={name}>
+        <h3>{name}</h3>
+        <div className="chips">
+          {values.map((value) => {
+            const selected = (conditions[name] || (name === '並び替え' ? sort : '')) === value
+            return (
+              <button
+                key={value}
+                aria-pressed={selected}
+                onClick={() =>
+                  edit({
+                    ...conditions,
+                    [name]: selected ? '' : value,
+                    ...(name === '年代' ? { tab: '', 放送年: '' } : {}),
+                  })
+                }
+              >
+                {name === '年代' ? value.replace('年代', 's') : label(value)}
+              </button>
+            )
+          })}
+        </div>
+      </div>
     )
   }
+  const studios = choices.制作会社
+    .filter((v) => normalize(v).includes(normalize(studio)))
+    .slice(0, 12)
   return (
     <>
-      {explore ? (
-        <input
-          type="search"
-          aria-label="検索"
-          placeholder="タイトル・制作会社・監督・声優・主題歌で検索"
-          value={query}
-          onChange={(e) => change('query', e.target.value)}
-        />
-      ) : (
-        <div className="tabs">
-          {tabs.map((t) => (
-            <button key={t} aria-pressed={tab === t} onClick={() => change('tab', t)}>
-              {t}
+      <div className={'quick' + (home ? ' overlay' : '')}>
+        {explore ? (
+          <input
+            type="search"
+            aria-label="検索"
+            placeholder="作品名・制作会社・声優・主題歌"
+            value={filters.query ?? ''}
+            onChange={(e) => change('query', e.target.value)}
+          />
+        ) : (
+          <div className="periods">
+            <button aria-pressed={home} onClick={() => apply({})}>
+              すべて
             </button>
-          ))}
-        </div>
-      )}
-      {!explore && tab === '年代別' && (
-        <div className="chips decades">
-          {[...new Set(['2020年代', '2010年代', '2000年代', ...choices.年代])].map((v) => (
-            <button key={v} aria-pressed={年代 === v} onClick={() => change('年代', v)}>
-              {v.replace(/年代$/, 's')}
+            <button aria-pressed={filters.tab === '今期'} onClick={() => apply({ tab: '今期' })}>
+              今期
             </button>
-          ))}
-        </div>
-      )}
-      <div className="toolbar">
-        <span>
-          <b>{results.length.toLocaleString()}</b> 作品
-        </span>
-        {select('並び替え', defaultSort === '新しい順' ? sorts.slice(2) : sorts)}
-        <button aria-expanded={panel} onClick={() => expand(!panel)}>
-          絞り込み{active.length > 0 && <em>{active.length}</em>}
-        </button>
-        <button aria-label={list ? 'グリッド' : 'リスト'} onClick={() => toggle(!list)}>
-          <svg width="18" height="18" viewBox="0 0 18 18" fill="currentColor">
-            <path
-              d={
-                list
-                  ? 'M1 1h7v7H1zm9 0h7v7h-7zM1 10h7v7H1zm9 0h7v7h-7z'
-                  : 'M1 2h16v3H1zm0 6h16v3H1zm0 6h16v3H1z'
-              }
-            />
+            {decades.map((v) => (
+              <button key={v} aria-pressed={filters.年代 === v} onClick={() => apply({ 年代: v })}>
+                {v.slice(0, 4)}s
+              </button>
+            ))}
+          </div>
+        )}
+        <button
+          className="filter"
+          onClick={() => {
+            edit(filters)
+            find('')
+            sheet.current?.showModal()
+          }}
+        >
+          <svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" strokeWidth="2">
+            <path d="M2 7h20M2 17h20M8 3v8M16 13v8" />
           </svg>
+          絞り込み
         </button>
       </div>
-      <div className="filters" hidden={!panel}>
-        {select('種別', choices.種別)}
-        {select('放送年', choices.放送年)}
-        {select('クール', ['WINTER', 'SPRING', 'SUMMER', 'AUTUMN'])}
-        {select('ジャンル', choices.ジャンル)}
-        {select('制作会社', choices.制作会社)}
-        {select('原作区分', choices.原作区分)}
-      </div>
-      {(active.length > 0 || query) && (
-        <div className="chips">
-          {active.map(([k, v]) => (
-            <button key={k} onClick={() => change(k, '')}>
-              {label(v)} ×
-            </button>
-          ))}
-          <button
-            onClick={() => {
-              more(40)
-              set({ tab, 年代: filters.年代, 並び替え })
-            }}
-          >
-            条件をクリア
+      <dialog
+        className="sheet"
+        aria-label="絞り込み"
+        ref={sheet}
+        onClose={() => edit(null)}
+        onClick={(e) => {
+          if (e.target === e.currentTarget) sheet.current?.close()
+        }}
+      >
+        <div className="heading">
+          <h2>絞り込み</h2>
+          <button aria-label="閉じる" onClick={() => sheet.current?.close()}>
+            ×
           </button>
         </div>
-      )}
-      {!results.length && (
-        <section>
-          {tab === '今期' ? '今期の該当作品は未登録です。' : '該当する作品がありません。'}
-        </section>
-      )}
-      <div className={list ? 'list' : 'posters'}>
-        {results.slice(0, limit).map((w, i) => (
-          <Card
-            key={w.id}
-            work={w}
-            icons={!list}
-            hint={matchHint(w, term)}
-            position={explore || !['評価順', '評価数順'].includes(sort) ? undefined : i + 1}
+        <div className="options">
+          {group('年代', decades)}
+          {group('クール', ['WINTER', 'SPRING', 'SUMMER', 'AUTUMN'])}
+          {group('ジャンル', choices.ジャンル.slice(0, 16))}
+          <h3>制作会社</h3>
+          <input
+            type="search"
+            aria-label="制作会社を検索"
+            placeholder="制作会社を検索"
+            value={studio}
+            onChange={(e) => find(e.target.value)}
           />
-        ))}
-      </div>
-      {results.length > limit && (
-        <button className="primary" onClick={() => more(limit + 40)}>
-          もっと見る
-        </button>
+          {studios.length ? group('候補', studios) : <small>該当なし</small>}
+          {group('並び替え', works.some((w) => w.votes) ? sorts : sorts.slice(2))}
+          {group('種別', choices.種別)}
+          {group('原作区分', choices.原作区分)}
+          <details>
+            <summary>放送年</summary>
+            {group('放送年', choices.放送年)}
+          </details>
+        </div>
+        <div className="apply">
+          <button
+            onClick={() => {
+              edit({})
+              find('')
+            }}
+          >
+            リセット
+          </button>
+          <button className="primary" onClick={() => apply(conditions)}>
+            {results.length.toLocaleString('ja-JP')}作品を見る
+          </button>
+        </div>
+      </dialog>
+      {home ? (
+        <Home works={works} studio={choices.制作会社[0]} />
+      ) : (
+        <>
+          <div className="chips active">
+            {active.map(([k, v]) => (
+              <button key={k} onClick={() => change(k, '')}>
+                {label(v)} ×
+              </button>
+            ))}
+            {active.length > 0 && <button onClick={() => apply({})}>条件をクリア</button>}
+          </div>
+          <h2>{results.length.toLocaleString('ja-JP')} 作品</h2>
+          {!results.length && (
+            <p>{tab === '今期' ? '今期の該当作品は未登録です。' : '該当する作品がありません。'}</p>
+          )}
+          <div className="posters">
+            {results.slice(0, limit).map((w) => (
+              <Card key={w.id} work={w} hint={matchHint(w, term)} />
+            ))}
+          </div>
+          {results.length > limit && (
+            <button className="primary" onClick={() => more(limit + 40)}>
+              もっと見る
+            </button>
+          )}
+        </>
       )}
     </>
   )
