@@ -1,3 +1,4 @@
+import { Logo } from './components/Logo'
 import { Account, useAccount } from './lib/entries'
 import { Login, MyPage } from './pages/Profile'
 import { createRoot } from 'react-dom/client'
@@ -83,12 +84,7 @@ function App() {
     <Account.Provider value={account}>
       {!work && (
         <header>
-          <a href="/" className="logo">
-            <svg width="30" height="32" viewBox="0 0 30 32" fill="currentColor">
-              <path d="M2 30V5Q2 2 5 2H25Q28 2 28 5V30L15 23Z M11 8V20L21 14Z" fillRule="evenodd" />
-            </svg>
-            AniMark
-          </a>
+          <Logo />
           <nav>{links}</nav>
           <div className="tools">{links.slice(1)}</div>
         </header>

@@ -1,1 +1,11 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40"><rect width="40" height="40" rx="11" fill="#e50914"/><path d="M20 5l4 10 11 1-8 7 2 11-9-6-9 6 2-11-8-7 11-1" fill="white"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <rect width="128" height="128" rx="28" fill="#0A0B0F"/>
+  <g transform="translate(16 20)">
+    <g id="monogram" fill="#E50914">
+      <path fill="#B20710" d="M36 0H60L96 88H71Z"/>
+      <path fill="#9B060D" d="M36 0H60L55 48Z"/>
+      <path d="M0 88 36 0H60L25 88Z"/>
+      <path d="M0 88 75 52 82 69 25 88Z"/>
+    </g>
+  </g>
+</svg>

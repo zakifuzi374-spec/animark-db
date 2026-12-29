@@ -138,13 +138,12 @@ header {
   padding: 0 var(--pad);
 }
 .logo {
-  font-size: 23px;
-  font-weight: 850;
-  letter-spacing: -1px;
-  gap: 6px;
+  flex: none;
+  height: 44px;
 }
 .logo svg {
-  color: var(--accent);
+  width: clamp(148px, 40vw, 184px);
+  height: auto;
 }
 [aria-current],
 .score b,
