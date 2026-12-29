@@ -203,34 +203,39 @@ export function Catalog({
   const studios = choices.制作会社
     .filter((v) => normalize(v).includes(normalize(studio)))
     .slice(0, 12)
+  const filterButton = (
+    <button
+      className={home ? 'filter home-filter' : 'filter'}
+      onClick={() => {
+        edit({ ...filters, view: '' })
+        expand(false)
+        find('')
+        sheet.current?.querySelector('.options')?.scrollTo(0, 0)
+        sheet.current?.showModal()
+      }}
+    >
+      <svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" strokeWidth="2">
+        <path d="M2 7h20M2 17h20M8 3v8M16 13v8" />
+      </svg>
+      <span>絞り込み</span>
+    </button>
+  )
   return (
     <>
-      <div className={'quick' + (home ? ' overlay' : '')}>
-        {explore ? (
-          <input
-            type="search"
-            aria-label="検索"
-            placeholder="作品名・制作会社・声優・主題歌"
-            value={filters.query ?? ''}
-            onChange={(e) => change('query', e.target.value)}
-          />
-        ) : null}
-        <button
-          className="filter"
-          onClick={() => {
-            edit({ ...filters, view: '' })
-            expand(false)
-            find('')
-            sheet.current?.querySelector('.options')?.scrollTo(0, 0)
-            sheet.current?.showModal()
-          }}
-        >
-          <svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" strokeWidth="2">
-            <path d="M2 7h20M2 17h20M8 3v8M16 13v8" />
-          </svg>
-          絞り込み
-        </button>
-      </div>
+      {!home && (
+        <div className="quick">
+          {explore ? (
+            <input
+              type="search"
+              aria-label="検索"
+              placeholder="作品名・制作会社・声優・主題歌"
+              value={filters.query ?? ''}
+              onChange={(e) => change('query', e.target.value)}
+            />
+          ) : null}
+          {filterButton}
+        </div>
+      )}
       <dialog
         className="sheet"
         aria-label="絞り込み"
@@ -318,7 +323,14 @@ export function Catalog({
         </div>
       </dialog>
       {home ? (
-        <Home works={works} filters={filters} update={set} limit={limit} more={more} />
+        <Home
+          works={works}
+          filters={filters}
+          update={set}
+          limit={limit}
+          more={more}
+          filterButton={filterButton}
+        />
       ) : (
         <>
           <div className="chips active">

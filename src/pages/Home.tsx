@@ -1,8 +1,8 @@
 import { wanted } from '../lib/record'
 import { Period, Segments, type Filters } from '../components/Period'
 import { Feed } from './Feed'
-import { useContext, useState, useMemo, useRef } from 'react'
-import { Card, Artwork } from '../components/Card'
+import { useContext, useState, useMemo, useRef, type ReactNode } from 'react'
+import { Card, Poster } from '../components/Card'
 import { current, period, label, newest, rank, type Item } from '../lib/catalog'
 import { Account, useEntry } from '../lib/entries'
 import { RecordForm } from './Detail'
@@ -37,7 +37,8 @@ function Feature({ items }: { items: Item[] }) {
   const start = useRef(0)
   return (
     <section
-      className="hero"
+      className="spotlight"
+      aria-label="おすすめ作品"
       onTouchStart={(e) => (start.current = e.touches[0].clientX)}
       onTouchEnd={(e) => {
         if ((e.target as Element).closest('dialog')) return
@@ -45,16 +46,37 @@ function Feature({ items }: { items: Item[] }) {
         if (Math.abs(delta) > 55) set((index + Math.sign(delta) + items.length) % items.length)
       }}
     >
-      <Artwork work={w} />
-      <div className="copy">
-        <a href={'/works/' + encodeURIComponent(w.id)}>
-          <b className="eyebrow">ANIMARK / PICK UP</b>
+      {w.poster_url && (
+        <div
+          className="spotlight-bg"
+          aria-hidden="true"
+          style={{ backgroundImage: 'url(' + JSON.stringify(w.poster_url) + ')' }}
+        />
+      )}
+      <a className="spotlight-thumb" href={'/works/' + encodeURIComponent(w.id)}>
+        <Poster key={w.id} work={w} />
+      </a>
+      <div className="spotlight-body">
+        <div className="spotlight-head">
+          <b className="spotlight-tag">PICK UP</b>
+          <div className="dots spotlight-dots">
+            {items.map((item, i) => (
+              <button
+                key={item.id}
+                aria-label={item.title_ja}
+                aria-pressed={i === index}
+                onClick={() => set(i)}
+              />
+            ))}
+          </div>
+        </div>
+        <a className="spotlight-link" href={'/works/' + encodeURIComponent(w.id)}>
           <h1>{w.title_ja}</h1>
           <p>
             {period(w)} ・ {w.studio || label(w.media_type)}
           </p>
         </a>
-        <div className="actions">
+        <div className="spotlight-actions">
           <RecordForm key={w.id} state={state} featured />
           <button
             aria-pressed={!!state.entry.clip}
@@ -64,16 +86,6 @@ function Feature({ items }: { items: Item[] }) {
           </button>
         </div>
         {state.error && <small role="alert">保存できませんでした</small>}
-        <div className="dots">
-          {items.map((item, i) => (
-            <button
-              key={item.id}
-              aria-label={item.title_ja}
-              aria-pressed={i === index}
-              onClick={() => set(i)}
-            />
-          ))}
-        </div>
       </div>
     </section>
   )
@@ -85,12 +97,14 @@ export function Home({
   update,
   limit,
   more,
+  filterButton,
 }: {
   works: Item[]
   filters: Filters
   update: (f: Filters) => void
   limit: number
   more: (n: number) => void
+  filterButton?: ReactNode
 }) {
   const account = useContext(Account)
   const { items, picks, features, top, season } = useMemo(() => {
@@ -142,7 +156,10 @@ export function Home({
   }
   return (
     <>
-      <Feature items={features} />
+      <div className="home-bar">
+        <Segments name="ホーム" values={tabs} value={view} choose={(view) => change({ view })} />
+        {filterButton}
+      </div>
       {!!mine?.length && (
         <section className="shelf">
           <div className="heading">
@@ -156,7 +173,7 @@ export function Home({
           </div>
         </section>
       )}
-      <Segments name="ホーム" values={tabs} value={view} choose={(view) => change({ view })} />
+      {view === tabs[0] && <Feature items={features} />}
       {view === tabs[3] ? (
         <Feed items={items} />
       ) : (
@@ -183,7 +200,7 @@ export function Home({
             ))}
           </div>
           {rows.length > limit && (
-            <button className="primary" onClick={() => more(limit + 40)}>
+            <button className="primary load-more" onClick={() => more(limit + 40)}>
               もっと見る
             </button>
           )}

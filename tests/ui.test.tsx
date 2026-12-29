@@ -23,6 +23,7 @@ it('ホームは今期を初期表示し4つの目的を切替', () => {
   expect(
     html.match(/class="card"[^]*?<\/article>/g)?.every((card) => !card.includes('<button')),
   ).toBe(true)
+  expect(html.indexOf('class="home-bar"')).toBeLessThan(html.indexOf('class="spotlight"'))
   for (const text of ['見たい', '評価する', '今期', 'ランキング', '年代で探す', 'みんなの記録'])
     expect(html).toContain(text)
 })
