@@ -11,15 +11,15 @@ on:
       start_year:
         description: First release year (inclusive)
         type: number
-        default: 2016
+        default: 2000
       end_year:
         description: Last release year (inclusive)
         type: number
         default: 2026
-      limit:
-        description: Maximum discovered works (newest years first)
+      enrich_limit:
+        description: Maximum enrichment attempts (0 for list only)
         type: number
-        default: 100
+        default: 600
 
 permissions:
   contents: write
@@ -39,8 +39,8 @@ jobs:
         env:
           SKIP_JIKAN: ${{ inputs.skip_jikan && '1' || '0' }}
           START_YEAR: ${{ github.event.inputs.start_year }}
-          END_YEAR: ${{ github.event.inputs.end_year }}
-          LIMIT: ${{ github.event.inputs.limit }}
+          END_YEAR: ${{ github.event.inputs.end_year || '2026' }}
+          ENRICH_LIMIT: ${{ github.event.inputs.enrich_limit }}
           TMDB_ACCESS_TOKEN: ${{ secrets.TMDB_ACCESS_TOKEN }}
       - name: Commit changed data
         run: |

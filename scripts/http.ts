@@ -3,10 +3,11 @@ import { setTimeout as sleep } from 'node:timers/promises'
 export class NetworkLimitError extends Error {}
 
 // Each service is consumed serially. Reserve a new slot even on retries.
-export function client(interval: number, networkLimit = Infinity) {
+export function client(interval: number, networkLimit = 3) {
   let failures = 0
   let next = 0
   return async function request<T>(url: string, options: RequestInit = {}): Promise<T> {
+    if (failures >= networkLimit) throw new NetworkLimitError("Service unavailable for this run")
     const headers = new Headers(options.headers)
     headers.set('User-Agent', 'AniMarkDB/1.0 (+https://github.com/zakifuzi374-spec/animark-db)')
     if (!headers.has('Accept')) headers.set('Accept', 'application/json')

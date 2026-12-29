@@ -17,7 +17,7 @@ export function parseThemes(data: { openings: string[], endings: string[] }) {
     }))
 }
 
-export function createJikanEnricher() {
+export function createJikanEnricher(includeImages = false) {
   const request = client(1000, 3)
   let skip = process.env.SKIP_JIKAN === '1'
   if (skip) console.log('Skipping Jikan: SKIP_JIKAN=1')
@@ -26,6 +26,18 @@ export function createJikanEnricher() {
     if (!work.mal_id) return true
     if (skip) return false
     try {
+      if (includeImages && !work.poster_url) {
+        type Image = {large_image_url?:string; image_url?:string}
+        type Full = {images?:{jpg?:Image}; theme?:Parameters<typeof parseThemes>[0]}
+        const {data} = await request<{data:Full}>('https://api.jikan.moe/v4/anime/' + work.mal_id + '/full')
+        const poster = data.images?.jpg?.large_image_url || data.images?.jpg?.image_url
+        if (poster) {
+          work.poster_url = poster
+          work.poster_source = 'JIKAN'
+        }
+        if (data.theme) work.themes = parseThemes(data.theme)
+        return true
+      }
       const result = await request<{data: Parameters<typeof parseThemes>[0]}>(
         'https://api.jikan.moe/v4/anime/' + work.mal_id + '/themes')
       work.themes = parseThemes(result.data)
