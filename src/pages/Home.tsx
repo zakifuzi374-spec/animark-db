@@ -1,7 +1,9 @@
-import { useState, useMemo, useRef } from 'react'
+import { Period, Segments, type Filters } from '../components/Period'
+import { Feed } from './Feed'
+import { useContext, useState, useMemo, useRef } from 'react'
 import { Card, Artwork } from '../components/Card'
-import { current, decade, label, newest, rank, type Item } from '../lib/catalog'
-import { useEntry } from '../lib/entries'
+import { current, period, label, newest, rank, type Item } from '../lib/catalog'
+import { Account, useEntry } from '../lib/entries'
 import { RecordForm } from './Detail'
 
 // 投票のない枠は各シリーズから画像付きの代表作を1本ずつ選ぶ。
@@ -17,7 +19,8 @@ const highlights = [
   'ブルーロック',
   '【推しの子】',
 ]
-function ranking(picks: Item[]) {
+export function ranking(works: Item[]) {
+  const picks = [...works].sort((a, b) => Number(!!b.poster_url) - Number(!!a.poster_url))
   const voted = picks.filter((w) => w.votes > 0).sort(rank)
   const featured = highlights.flatMap((title) => {
     const work = picks.find((w) => w.poster_url && w.title_ja.startsWith(title))
@@ -47,7 +50,7 @@ function Feature({ items }: { items: Item[] }) {
           <b className="eyebrow">ANIMARK / PICK UP</b>
           <h1>{w.title_ja}</h1>
           <p>
-            {w.year}年{label(w.cour)} ・ {w.studio || label(w.media_type)}
+            {period(w)} ・ {w.studio || label(w.media_type)}
           </p>
         </a>
         <div className="actions">
@@ -56,7 +59,7 @@ function Feature({ items }: { items: Item[] }) {
             aria-pressed={!!state.entry.clip}
             onClick={() => state.save({ clip: !state.entry.clip })}
           >
-            {state.entry.clip ? '✓' : '＋'} マイリスト
+            {state.entry.clip ? '✓' : '＋'} 見たい
           </button>
         </div>
         {state.error && <small role="alert">保存できませんでした</small>}
@@ -74,77 +77,107 @@ function Feature({ items }: { items: Item[] }) {
     </section>
   )
 }
-function Shelf({
-  title,
-  items,
-  query,
-  ranking = false,
+export const tabs = ['今期', 'ランキング', '年代で探す', 'みんなの記録']
+export function Home({
+  works,
+  filters,
+  update,
+  limit,
+  more,
 }: {
-  title: string
-  items: Item[]
-  query?: string
-  ranking?: boolean
+  works: Item[]
+  filters: Filters
+  update: (f: Filters) => void
+  limit: number
+  more: (n: number) => void
 }) {
-  const rail = useRef<HTMLDivElement>(null)
-  if (!items.length) return null
-  return (
-    <section className="shelf">
-      <div className="heading">
-        <h2>{title}</h2>
-        {query && <a href={'/explore?' + query}>すべて見る ›</a>}
-        {[-1, 1].map((dir) => (
-          <button
-            key={dir}
-            aria-label={title + (dir < 0 ? ' 前へ' : ' 次へ')}
-            onClick={() => {
-              const el = rail.current!
-              el.scrollBy({ left: dir * el.clientWidth * 0.8, behavior: 'smooth' })
-            }}
-          >
-            {dir < 0 ? '‹' : '›'}
-          </button>
-        ))}
-      </div>
-      <div className={'rail' + (ranking ? ' ranked' : '')} ref={rail}>
-        {items.slice(0, ranking ? 10 : 18).map((w, i) => (
-          <Card key={w.id} work={w} position={ranking ? i + 1 : undefined} />
-        ))}
-      </div>
-    </section>
-  )
-}
-export function Home({ works, studio }: { works: Item[]; studio?: string }) {
-  const { picks, top, features } = useMemo(() => {
-    const recent = [...works].sort(newest)
-    const latest = recent.sort((a, b) => Number(current(b)) - Number(current(a)))
-    const picks = [...latest].sort((a, b) => Number(!!b.poster_url) - Number(!!a.poster_url))
-    const featured = picks.slice(0, 18).filter((w) => w.poster_url && w.title_ja.length <= 22)
-    const features = [...new Set([...featured, ...picks.slice(0, 5)])].slice(0, 5)
+  const account = useContext(Account)
+  const { items, picks, features, top, season } = useMemo(() => {
+    const picks = [...works]
+      .sort(newest)
+      .sort((a, b) => Number(!!b.poster_url) - Number(!!a.poster_url))
+    const now = picks.filter((w) => current(w))
+    const latest = Math.max(...works.map((w) => w.year))
+    const season = now.length >= 5 ? now : picks.filter((w) => w.year === latest)
+    const pool = season.filter((w) => w.poster_url)
+    const features = [
+      ...new Set([
+        ...pool.filter((w) => w.title_ja.length <= 22),
+        ...pool,
+        ...picks.filter((w) => w.poster_url),
+        ...season,
+        ...picks,
+      ]),
+    ].slice(0, 3)
     return {
+      items: new Map(works.map((w) => [w.id, w])),
       picks,
       features,
       top: ranking(picks),
+      season,
     }
   }, [works])
+  const mine = account?.rows
+    .filter((r) => r.clip || r.status === 'WATCHING' || r.status === 'PLAN_TO_WATCH')
+    .map((r) => items.get(r.id))
+    .filter((w): w is Item => !!w)
+  const view = filters.view || tabs[0]
+  const rows =
+    view === tabs[1]
+      ? top
+      : view === tabs[2]
+        ? picks.filter(
+            (w) =>
+              w.year >= +(filters.yearMin || 2000) &&
+              w.year <= +(filters.yearMax || 2026) &&
+              (!filters.クール || w.cour === filters.クール),
+          )
+        : season
+  function change(f: Filters) {
+    more(40)
+    update(f)
+  }
   return (
     <>
       <Feature items={features} />
-      <Shelf title="注目の今期・最新作" items={picks} query="sort=新しい順" />
-      <Shelf title="人気ランキング TOP 10" items={top} ranking />
-      {['2020年代', '2010年代', '2000年代'].map((name) => (
-        <Shelf
-          key={name}
-          title={name}
-          items={picks.filter((w) => decade(w) === name)}
-          query={'decade=' + name}
-        />
-      ))}
-      {studio && (
-        <Shelf
-          title={'注目スタジオ特集 ・ ' + studio}
-          items={picks.filter((w) => w.studio === studio)}
-          query={'studio=' + encodeURIComponent(studio)}
-        />
+      {!!mine?.length && (
+        <section className="shelf">
+          <div className="heading">
+            <h2>あなたの視聴中・見たい</h2>
+            <a href="/me">一覧 ›</a>
+          </div>
+          <div className="rail">
+            {mine.slice(0, 12).map((w) => (
+              <Card key={w.id} work={w} />
+            ))}
+          </div>
+        </section>
+      )}
+      <Segments name="ホーム" values={tabs} value={view} choose={(view) => change({ view })} />
+      {view === tabs[3] ? (
+        <Feed items={items} />
+      ) : (
+        <>
+          {view === tabs[2] && <Period filters={filters} update={change} />}
+          {view === tabs[1] && !top[0]?.votes && (
+            <small>まだ投票がないため、注目作品を紹介しています。</small>
+          )}
+          {!rows.length && <p>該当する作品がありません。</p>}
+          <div className="posters home-grid">
+            {rows.slice(0, limit).map((w, i) => (
+              <Card
+                key={w.id}
+                work={w}
+                position={view === tabs[1] && w.votes ? i + 1 : undefined}
+              />
+            ))}
+          </div>
+          {rows.length > limit && (
+            <button className="primary" onClick={() => more(limit + 40)}>
+              もっと見る
+            </button>
+          )}
+        </>
       )}
     </>
   )

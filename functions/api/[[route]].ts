@@ -153,6 +153,48 @@ async function callback(c: C) {
 app.get('/auth/google/callback', callback)
 app.get('/auth/callback/google', callback)
 
+app.get('/feed', async (c) => {
+  const db = c.env.DB
+  const [reviews, picks] = await db.batch<{
+    id: string
+    handle: string
+    name: string
+    score: number
+    spoiler?: number
+  }>([
+    db.prepare(`SELECT work_id AS id, display_name AS name, handle, score,
+      review_body AS body, has_spoiler AS spoiler
+      FROM user_entries e JOIN users u ON u.id=e.user_id
+      WHERE review_body IS NOT NULL AND trim(review_body) <> ''
+      ORDER BY e.updated_at DESC,e.rowid DESC LIMIT 20`),
+    db.prepare(`WITH recent AS (
+      SELECT user_id,work_id,score,updated_at,
+        row_number() OVER (PARTITION BY user_id ORDER BY updated_at DESC,rowid DESC) AS recency
+      FROM user_entries WHERE score IS NOT NULL
+    ), favorites AS (
+      SELECT *, max(updated_at) OVER (PARTITION BY user_id) AS activity,
+        row_number() OVER (PARTITION BY user_id ORDER BY score DESC,recency) AS position
+      FROM recent WHERE recency <= 10
+    )
+    SELECT handle,display_name AS name,work_id AS id,score
+    FROM favorites f JOIN users u ON u.id=f.user_id WHERE position <= 3
+    ORDER BY activity DESC,handle,position LIMIT 24`),
+  ])
+  const users = new Map<
+    string,
+    { handle: string; name: string; picks: { id: string; score: number }[] }
+  >()
+  for (const { handle, name, id, score } of picks.results) {
+    if (!users.has(handle) && users.size === 8) break
+    if (!users.has(handle)) users.set(handle, { handle, name, picks: [] })
+    users.get(handle)!.picks.push({ id, score })
+  }
+  return c.json({
+    reviews: reviews.results.map((r) => ({ ...r, spoiler: !!r.spoiler })),
+    users: [...users.values()],
+  })
+})
+
 app.get('/users/:handle', async (c) => {
   const db = c.env.DB
   const user = await db

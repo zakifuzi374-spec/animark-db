@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { label, type Item } from '../lib/catalog'
+import { period, label, type Item } from '../lib/catalog'
 
 export function Poster({ work: w }: { work: Item }) {
   const [failed, setFailed] = useState(false)
@@ -18,7 +18,7 @@ export function Poster({ work: w }: { work: Item }) {
         <img loading="lazy" alt={w.title_ja} src={w.poster_url} onError={() => setFailed(true)} />
       ) : (
         <strong aria-hidden="true">
-          <small>{w.year}</small>
+          <small>{w.year}年</small>
           {w.title_ja}
         </strong>
       )}
@@ -69,7 +69,7 @@ export function Card({
         <div className="caption">
           <h3>{w.title_ja}</h3>
           <small>
-            {w.year} ・ {w.studio || label(w.media_type)}
+            {period(w)} ・ {w.studio || label(w.media_type)}
           </small>
           {hint && <small className="hint">{hint}</small>}
           <Score work={w} />

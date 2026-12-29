@@ -1,0 +1,93 @@
+import { useContext, useEffect, useState } from 'react'
+import { Account, api } from '../lib/entries'
+import type { Item } from '../lib/catalog'
+import type { Profile } from '../lib/record'
+import { Review } from './Detail'
+
+type FeedData = {
+  users: (Profile & { picks: { id: string; score: number }[] })[]
+  reviews: (Profile & { id: string; body: string; score: number | null; spoiler: boolean })[]
+}
+export function Feed({ items }: { items: Map<string, Item> }) {
+  const account = useContext(Account)
+  const [data, set] = useState<FeedData | null>()
+  const [attempt, retry] = useState(0)
+  useEffect(() => {
+    let active = true
+    api<FeedData>('/feed')
+      .then((d) => {
+        if (active) set(d)
+      })
+      .catch(() => {
+        if (active) set(null)
+      })
+    return () => {
+      active = false
+    }
+  }, [attempt])
+  if (data === undefined) return <p>記録を読み込み中…</p>
+  if (!data)
+    return (
+      <button
+        onClick={() => {
+          set(undefined)
+          retry(attempt + 1)
+        }}
+      >
+        記録を取得できませんでした。再試行
+      </button>
+    )
+  const author = (p: Profile) => (
+    <a href={'/u/' + encodeURIComponent(p.handle)}>
+      {p.name} @{p.handle} ›
+    </a>
+  )
+  const title = (id: string) => (
+    <a href={'/works/' + encodeURIComponent(id)}>{items.get(id)?.title_ja || '作品を見る'}</a>
+  )
+  return (
+    <section className="feed">
+      {!!data.users.length && (
+        <>
+          <h2>最近の推し作品</h2>
+          <div className="people">
+            {data.users.map((u) => (
+              <article key={u.handle}>
+                {author(u)}
+                {u.picks.map((p) => (
+                  <div key={p.id}>
+                    <b>★ {p.score.toFixed(1)}</b> {title(p.id)}
+                  </div>
+                ))}
+              </article>
+            ))}
+          </div>
+        </>
+      )}
+      {data.reviews.length ? (
+        <>
+          <h2>新着レビュー</h2>
+          {data.reviews.map((r) => (
+            <section key={r.handle + '/' + r.id}>
+              {author(r)} <div>{title(r.id)}</div>
+              <Review {...r} />
+            </section>
+          ))}
+        </>
+      ) : (
+        <article>
+          <h2>最初の感想を届けてみませんか？</h2>
+          <p>好きな作品のひとことレビューが、誰かの次の一本につながります。</p>
+          <div className="actions">
+            {!account?.user && (
+              <button className="primary" onClick={() => account?.dialog.current?.showModal()}>
+                かんたん参加
+              </button>
+            )}
+            <a href="/explore">作品を探す ›</a>
+          </div>
+        </article>
+      )}
+    </section>
+  )
+}
