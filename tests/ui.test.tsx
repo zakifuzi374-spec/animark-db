@@ -1,3 +1,4 @@
+import { ranking } from '../src/pages/Home'
 import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -9,32 +10,24 @@ import sample from '../scripts/fixtures/sample-works.json'
 import { Catalog } from '../src/pages/Catalog'
 import { Detail, Review } from '../src/pages/Detail'
 import { Poster } from '../src/components/Card'
-import { current, normalize, searchable } from '../src/lib/catalog'
+import { label, period, current, normalize, searchable } from '../src/lib/catalog'
 
 const dir = mkdtempSync(join(tmpdir(), 'animark-ui-'))
 afterAll(() => rmSync(dir, { recursive: true, force: true }))
 const works = build(sample as Work[], dir)
 const first = works[0]
-it('ホームに特集と10位までのランキングを表示', () => {
+it('ホームは今期を初期表示し4つの目的を切替', () => {
   const html = render(<Catalog works={works} explore={false} />)
-  expect(html.match(/data-rank=/g)).toHaveLength(10)
+  expect(html).not.toContain('data-rank=')
   expect(
     html.match(/class="card"[^]*?<\/article>/g)?.every((card) => !card.includes('<button')),
   ).toBe(true)
-  for (const text of [
-    'data-rank="1"',
-    '5.00',
-    'マイリスト',
-    '評価する',
-    '注目の今期・最新作',
-    '人気ランキング TOP 10',
-    '/works/frieren',
-  ])
+  for (const text of ['見たい', '評価する', '今期', 'ランキング', '年代で探す', 'みんなの記録'])
     expect(html).toContain(text)
 })
 it('画像なしなら年とタイトル入りのポスターを描画', () => {
   expect(render(<Poster work={first} />)).toContain(
-    '<small>' + first.year + '</small>' + first.title_ja,
+    '<small>' + first.year + '年</small>' + first.title_ja,
   )
   expect(render(<Poster work={{ ...first, poster_url: '/test.jpg' }} />)).toContain('<img')
 })
@@ -91,11 +84,10 @@ it('未投票のホームでも画像付き作品を優先して10作品を紹�
     votes: 0,
     poster_url: i === 10 ? '/picture.jpg' : null,
   }))
-  const html = render(<Catalog works={rows} explore={false} />)
-  const top = html.split('class="rail ranked"')[1].split('</section>')[0]
-  expect(top.match(/data-rank=/g)).toHaveLength(10)
-  expect(top.split('</article>')[0]).toContain('/picture.jpg')
-  expect(top).not.toContain('class="score"')
+  const top = ranking(rows)
+  expect(top).toHaveLength(10)
+  expect(top[0].poster_url).toBe('/picture.jpg')
+  expect(top.every((w) => !w.votes)).toBe(true)
 })
 it('絞り込みと視聴状況はチップで操作する', () => {
   const html = render(
@@ -107,4 +99,18 @@ it('絞り込みと視聴状況はチップで操作する', () => {
   expect(html).not.toContain('<select')
   for (const value of ['作品を見る', '制作会社を検索', '視聴中', 'リセット', '50音順'])
     expect(html).toContain(value)
+})
+
+it('ジャンルと原作区分は日本語と元のキーの両方で検索できる', () => {
+  const row = {
+    ...first,
+    genres: ['Slice of Life', 'Mahou Shoujo'],
+    source_type: 'VIDEO_GAME',
+    year: 2026,
+    cour: 'SPRING',
+  } as typeof first
+  expect(period(row)).toBe('2026年 春')
+  expect(row.genres.map(label)).toEqual(['日常', '魔法少女'])
+  for (const term of ['日常', 'ゲーム', 'Slice of Life', 'VIDEO_GAME'])
+    expect(searchable(row)).toContain(normalize(term))
 })

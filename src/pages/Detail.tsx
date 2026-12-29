@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import type { Work } from '../../scripts/work'
-import { label, load, type Item } from '../lib/catalog'
+import { japaneseDate, period, label, load, type Item } from '../lib/catalog'
 import { statuses } from '../lib/record'
 import { api, useEntry } from '../lib/entries'
 import { Artwork, Poster, Score } from '../components/Card'
@@ -242,9 +242,7 @@ export function Detail({ works, work: w }: { works: Item[]; work: Item }) {
           <h1>{w.title_ja}</h1>
           <div className="meta">
             <Score work={stats} />
-            <a href={season}>
-              {w.year}年{label(w.cour)}
-            </a>
+            <a href={season}>{period(w)}</a>
             {!!d?.episodes && <span>全{d.episodes}話</span>}
             {w.studio && <a href={studio}>{w.studio} ▸</a>}
           </div>
@@ -331,7 +329,7 @@ export function Detail({ works, work: w }: { works: Item[]; work: Item }) {
                 <div className="chips">
                   {w.genres.map((g) => (
                     <a key={g} href={'/explore?genre=' + encodeURIComponent(g)}>
-                      {g} ▸
+                      {label(g)} ▸
                     </a>
                   ))}
                 </div>
@@ -344,8 +342,8 @@ export function Detail({ works, work: w }: { works: Item[]; work: Item }) {
                   )}
                   <a href={season}>
                     <small>放送・公開</small>
-                    {d.start_date || w.year + '年' + label(w.cour)}
-                    {d.end_date && ' 〜 ' + d.end_date} ▸
+                    {d.start_date ? japaneseDate(d.start_date) : period(w)}
+                    {d.end_date && ' 〜 ' + japaneseDate(d.end_date)} ▸
                   </a>
                   {w.media_type && (
                     <a href={'/explore?type=' + w.media_type}>

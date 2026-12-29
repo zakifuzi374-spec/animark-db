@@ -4,24 +4,27 @@ import {
   newest,
   matchHint,
   current,
-  decade,
+  rank,
   label,
   normalize,
   searchable,
   type Item,
 } from '../lib/catalog'
 
-import { Home } from './Home'
-const decades = ['2020年代', '2010年代', '2000年代']
+import { Home, tabs } from './Home'
+import { Period, Segments } from '../components/Period'
 function popular(values: (string | null | undefined)[]) {
   const counts = new Map<string, number>()
   for (const v of values) if (v) counts.set(v, (counts.get(v) ?? 0) + 1)
   return [...counts.keys()].sort((a, b) => counts.get(b)! - counts.get(a)!)
 }
-const sorts = ['評価順', '評価数順', '新しい順', '古い順', '50音順']
+const sorts = ['新しい順', '古い順', '50音順']
 const options = (values: (string | null | undefined)[]) =>
   [...new Set(values.filter((v): v is string => !!v))].sort()
 const params: Record<string, string> = {
+  yearMin: 'yearMin',
+  yearMax: 'yearMax',
+  view: 'view',
   query: 'q',
   放送年: 'year',
   ジャンル: 'genre',
@@ -35,9 +38,20 @@ const params: Record<string, string> = {
 }
 function readFilters() {
   const url = new URLSearchParams(typeof location === 'undefined' ? '' : location.search)
-  return Object.fromEntries(
+  const f: Record<string, string> = Object.fromEntries(
     Object.entries(params).flatMap(([key, name]) => (url.get(name) ? [[key, url.get(name)!]] : [])),
   )
+  const year = Number(f.放送年 || f.年代?.slice(0, 4))
+  if (year) {
+    f.yearMin = String(year)
+    f.yearMax = String(f.年代 ? Math.min(year + 9, 2026) : year)
+    delete f.放送年
+    delete f.年代
+  }
+  for (const key of ['yearMin', 'yearMax']) if (!/^20(0\d|1\d|2[0-6])$/.test(f[key])) delete f[key]
+  if (f.yearMin > f.yearMax) [f.yearMin, f.yearMax] = [f.yearMax, f.yearMin]
+  if (!tabs.includes(f.view)) delete f.view
+  return f
 }
 export function Catalog({
   works,
@@ -52,6 +66,7 @@ export function Catalog({
   const sheet = useRef<HTMLDialogElement>(null)
   const [limit, more] = useState<number>(previous?.limit ?? 40)
   const [draft, edit] = useState<Record<string, string> | null>(null)
+  const [expanded, expand] = useState(false)
   const [studio, find] = useState('')
   const [filters, set] = useState<Record<string, string>>(readFilters)
   useEffect(() => {
@@ -77,16 +92,17 @@ export function Catalog({
     }
   }, [])
   const active = Object.entries(filters).filter(([, v]) => v)
-  const home = !explore && !active.length && works.length > 0
+  const home = !explore && (!active.length || !!filters.view) && works.length > 0
   const conditions = draft ?? filters
   const {
     tab = '総合歴代',
     query = '',
-    年代,
+    yearMin,
+    yearMax,
     ジャンル,
     制作会社,
     種別,
-    放送年,
+
     クール,
     原作区分,
     並び替え,
@@ -99,7 +115,10 @@ export function Catalog({
   const choices = useMemo(
     () => ({
       種別: options(works.map((w) => w.media_type)),
-      放送年: options(works.map((w) => String(w.year))).reverse(),
+      counts: works.reduce(
+        (map, w) => (w.studio ? map.set(w.studio, (map.get(w.studio) ?? 0) + 1) : map),
+        new Map<string, number>(),
+      ),
       原作区分: options(works.map((w) => w.source_type)),
       ジャンル: popular(works.flatMap((w) => w.genres)),
       制作会社: popular(works.map((w) => w.studio)),
@@ -114,11 +133,11 @@ export function Catalog({
         (tab !== '今期' || current(w)) &&
         (tab !== 'TV' || w.media_type === 'TV') &&
         (tab !== '劇場版' || w.media_type === 'MOVIE') &&
-        (!年代 || decade(w) === 年代) &&
+        (!yearMin || w.year >= +yearMin) &&
+        (!yearMax || w.year <= +yearMax) &&
         (!ジャンル || w.genres.includes(ジャンル)) &&
         (!制作会社 || w.studio === 制作会社) &&
         (!種別 || w.media_type === 種別) &&
-        (!放送年 || String(w.year) === 放送年) &&
         (!クール || w.cour === クール) &&
         (!原作区分 || w.source_type === 原作区分),
     )
@@ -129,6 +148,9 @@ export function Catalog({
       ? defaultSort
       : 並び替え || defaultSort
   switch (sort) {
+    case '評価順':
+      results.sort(rank)
+      break
     case '評価数順':
       results.sort((a, b) => b.votes - a.votes)
       break
@@ -146,7 +168,7 @@ export function Catalog({
   }
   function apply(next: Record<string, string>) {
     more(40)
-    set(next)
+    set({ ...next, view: '' })
     sheet.current?.close()
     edit(null)
   }
@@ -166,11 +188,11 @@ export function Catalog({
                   edit({
                     ...conditions,
                     [name]: selected ? '' : value,
-                    ...(name === '年代' ? { tab: '', 放送年: '' } : {}),
                   })
                 }
               >
-                {name === '年代' ? value.replace('年代', 's') : label(value)}
+                {name === 'ジャンル' && <span aria-hidden>{genreIcons[value] || '◆'} </span>}
+                {label(value)}
               </button>
             )
           })}
@@ -192,26 +214,14 @@ export function Catalog({
             value={filters.query ?? ''}
             onChange={(e) => change('query', e.target.value)}
           />
-        ) : (
-          <div className="periods">
-            <button aria-pressed={home} onClick={() => apply({})}>
-              すべて
-            </button>
-            <button aria-pressed={filters.tab === '今期'} onClick={() => apply({ tab: '今期' })}>
-              今期
-            </button>
-            {decades.map((v) => (
-              <button key={v} aria-pressed={filters.年代 === v} onClick={() => apply({ 年代: v })}>
-                {v.slice(0, 4)}s
-              </button>
-            ))}
-          </div>
-        )}
+        ) : null}
         <button
           className="filter"
           onClick={() => {
-            edit(filters)
+            edit({ ...filters, view: '' })
+            expand(false)
             find('')
+            sheet.current?.querySelector('.options')?.scrollTo(0, 0)
             sheet.current?.showModal()
           }}
         >
@@ -237,9 +247,20 @@ export function Catalog({
           </button>
         </div>
         <div className="options">
-          {group('年代', decades)}
-          {group('クール', ['WINTER', 'SPRING', 'SUMMER', 'AUTUMN'])}
-          {group('ジャンル', choices.ジャンル.slice(0, 16))}
+          <Period filters={conditions} update={edit} />
+          <h3>並び替え</h3>
+          <Segments
+            name="並び替え"
+            value={sort}
+            values={defaultSort === '評価順' ? [...sorts, '評価順'] : sorts}
+            choose={(並び替え) => edit({ ...conditions, 並び替え })}
+          />
+          {group('ジャンル', expanded ? choices.ジャンル : choices.ジャンル.slice(0, 10))}
+          {choices.ジャンル.length > 10 && (
+            <button className="expand" aria-expanded={expanded} onClick={() => expand(!expanded)}>
+              {expanded ? '折りたたむ' : 'すべて表示'}
+            </button>
+          )}
           <h3>制作会社</h3>
           <input
             type="search"
@@ -248,14 +269,30 @@ export function Catalog({
             value={studio}
             onChange={(e) => find(e.target.value)}
           />
-          {studios.length ? group('候補', studios) : <small>該当なし</small>}
-          {group('並び替え', works.some((w) => w.votes) ? sorts : sorts.slice(2))}
+          {studios.length ? (
+            studios.map((v) => (
+              <button
+                className="studio"
+                key={v}
+                aria-pressed={制作会社 === v}
+                onClick={() => edit({ ...conditions, 制作会社: 制作会社 === v ? '' : v })}
+              >
+                <span>{v}</span>
+                <i>
+                  <i
+                    style={{
+                      width: (100 * choices.counts.get(v)!) / choices.counts.get(studios[0])! + '%',
+                    }}
+                  />
+                </i>
+                {choices.counts.get(v)}件
+              </button>
+            ))
+          ) : (
+            <small>該当なし</small>
+          )}
           {group('種別', choices.種別)}
           {group('原作区分', choices.原作区分)}
-          <details>
-            <summary>放送年</summary>
-            {group('放送年', choices.放送年)}
-          </details>
         </div>
         <div className="apply">
           <button
@@ -266,19 +303,28 @@ export function Catalog({
           >
             リセット
           </button>
-          <button className="primary" onClick={() => apply(conditions)}>
+          <button
+            className="primary"
+            onClick={() =>
+              apply(
+                !explore && !Object.values(conditions).some(Boolean)
+                  ? { yearMin: '2000', yearMax: '2026' }
+                  : conditions,
+              )
+            }
+          >
             {results.length.toLocaleString('ja-JP')}作品を見る
           </button>
         </div>
       </dialog>
       {home ? (
-        <Home works={works} studio={choices.制作会社[0]} />
+        <Home works={works} filters={filters} update={set} limit={limit} more={more} />
       ) : (
         <>
           <div className="chips active">
             {active.map(([k, v]) => (
               <button key={k} onClick={() => change(k, '')}>
-                {label(v)} ×
+                {k === 'yearMin' ? v + '年から' : k === 'yearMax' ? v + '年まで' : label(v)} ×
               </button>
             ))}
             {active.length > 0 && <button onClick={() => apply({})}>条件をクリア</button>}
@@ -301,4 +347,21 @@ export function Catalog({
       )}
     </>
   )
+}
+
+const genreIcons: Record<string, string> = {
+  Comedy: '☺',
+  Fantasy: '✧',
+  Action: '⚔',
+  'Slice of Life': '☀',
+  Drama: '◐',
+  Romance: '♡',
+  Adventure: '⚑',
+  Supernatural: '☾',
+  'Sci-Fi': '◎',
+  Mystery: '？',
+  Music: '♫',
+  Sports: '◉',
+  Mecha: '⚙',
+  Horror: '☠',
 }

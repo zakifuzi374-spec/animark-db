@@ -1,6 +1,34 @@
 import type { IndexItem } from '../../scripts/build-static-json'
 export type Item = IndexItem
 export const labels: Record<string, string> = {
+  Comedy: 'コメディ',
+  Fantasy: 'ファンタジー',
+  Action: 'アクション',
+  'Slice of Life': '日常',
+  Drama: 'ドラマ',
+  Romance: '恋愛',
+  Adventure: '冒険',
+  Supernatural: '超常現象',
+  'Sci-Fi': 'SF',
+  Mystery: 'ミステリー',
+  Ecchi: 'お色気',
+  Music: '音楽',
+  Sports: 'スポーツ',
+  Psychological: '心理戦',
+  Mecha: 'ロボット',
+  'Mahou Shoujo': '魔法少女',
+  Horror: 'ホラー',
+  Thriller: 'スリラー',
+  Hentai: '成人向け',
+  VIDEO_GAME: 'ゲーム',
+  WEB_NOVEL: 'ウェブ小説',
+  ANIME: 'アニメ',
+  DOUJINSHI: '同人誌',
+  LIVE_ACTION: '実写作品',
+  COMIC: 'コミック',
+  MULTIMEDIA_PROJECT: 'メディアミックス',
+  PICTURE_BOOK: '絵本',
+  FALL: '秋',
   MOVIE: '劇場版',
   WINTER: '冬',
   SPRING: '春',
@@ -22,7 +50,7 @@ export const labels: Record<string, string> = {
   SPIN_OFF: 'スピンオフ',
   SIDE_STORY: '外伝',
 }
-export const label = (s?: string | null) => (s ? (labels[s] ?? s) : '')
+export const label = (s?: string | null) => (s ? (Object.hasOwn(labels, s) ? labels[s] : s) : '')
 export const decade = (w: Item) =>
   w.year < 1990 ? '1980年代以前' : Math.floor(w.year / 10) * 10 + '年代'
 export const normalize = (s: string) =>
@@ -35,6 +63,9 @@ export function searchable(w: Item) {
   return normalize(
     [
       w.title_ja,
+      ...w.genres.flatMap((g) => [g, label(g)]),
+      w.source_type,
+      label(w.source_type),
       w.title_en,
       w.title_kana,
       w.studio,
@@ -96,4 +127,14 @@ export function matchHint(w: Item, term: string) {
       return hit ? name + ' ・ ' + hit : name + 'に一致'
     }
   }
+}
+
+export function period(w: Item) {
+  return w.year + '年' + (w.cour ? ' ' + label(w.cour) : '')
+}
+export function japaneseDate(date: string) {
+  return date.replace(
+    /^(\d{4})(?:-(\d{2})(?:-(\d{2}))?)?$/,
+    (_, y, m, d) => y + '年' + (m ? Number(m) + '月' : '') + (d ? Number(d) + '日' : ''),
+  )
 }

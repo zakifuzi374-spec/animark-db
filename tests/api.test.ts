@@ -58,6 +58,7 @@ it('D1 で参加・複数ユーザーの再評価・削除を検証する', asyn
       })
     }
     expect((await request('/me/entries')).status).toBe(401)
+    expect(await (await request('/feed')).json()).toEqual({ reviews: [], users: [] })
     const first = await guest('first')
     expect((await request(path + '/entry', 'PUT', {}, 'https://evil.invalid')).status).toBe(403)
     expect((await save(3.1, true, true)).status).toBe(400)
@@ -73,6 +74,22 @@ it('D1 で参加・複数ユーザーの再評価・削除を検証する', asyn
     const second = await guest('second')
     await save(3, false, true)
     await check(2, 7.5, 1, 2)
+    const feed = (await (await request('/feed')).json()) as { reviews: unknown[]; users: unknown[] }
+    expect(feed.reviews).toEqual(
+      ['second', 'first'].map((handle, i) => ({
+        handle,
+        name: '名前',
+        id: sample[0].id,
+        score: i ? 4.5 : 3,
+        spoiler: true,
+        body: '＜script＞',
+      })),
+    )
+    expect(feed.users).toContainEqual({
+      handle: 'first',
+      name: '名前',
+      picks: [{ id: sample[0].id, score: 4.5 }],
+    })
     cookie = first
     await save(5, false, false)
     await check(2, 8, 0, 1)
@@ -81,7 +98,27 @@ it('D1 で参加・複数ユーザーの再評価・削除を検証する', asyn
     cookie = second
     await request(path + '/entry', 'DELETE')
     await check(0, 0, 0, 0)
+    await db.batch(
+      Array.from({ length: 21 }, (_, i) => [
+        db
+          .prepare("INSERT INTO works(id,title_ja,media_type) VALUES(?, '作品','TV')")
+          .bind('feed' + i),
+        db
+          .prepare(
+            "INSERT INTO user_entries(user_id,work_id,score,review_body) SELECT id,?,?,? FROM users WHERE handle='first'",
+          )
+          .bind('feed' + i, i === 0 ? 5 : 1 + (i % 4), '感想' + i),
+      ]).flat(),
+    )
     await request('/auth/logout', 'POST')
+    const latest = (await (await request('/feed')).json()) as {
+      reviews: { body: string }[]
+      users: { picks: { id: string }[] }[]
+    }
+    expect(latest.reviews.map((r) => r.body)).toEqual(
+      Array.from({ length: 20 }, (_, i) => '感想' + (20 - i)),
+    )
+    expect(latest.users[0].picks.map((p) => p.id)).toEqual(['feed19', 'feed15', 'feed11'])
     expect((await request('/me/entries')).status).toBe(401)
     expect(await (await request('/me')).json()).toEqual({ user: null, google: false })
     Object.assign(env!, {

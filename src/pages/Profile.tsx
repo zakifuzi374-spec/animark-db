@@ -164,7 +164,7 @@ export function MyPage({ works, handle }: { works: Item[]; handle?: string }) {
                 <div>
                   {w?.title_ja ?? r.id}
                   <small>
-                    {r.score ? '★ ' + r.score.toFixed(1) : ''}{' '}
+                    {r.score ? <b>★ {r.score.toFixed(1)}</b> : ''}{' '}
                     {!handle && statuses[r.status ?? (r.mark ? 'COMPLETED' : 'PLAN_TO_WATCH')]}{' '}
                     {r.episodes ? r.episodes + '話' : ''}
                   </small>
