@@ -21,7 +21,7 @@ export function build(works: Work[], root = 'public/data') {
     return {
       id: w.id, title_ja: w.title_ja, title_kana: w.title_kana ?? null, title_en: w.title_en,
       media_type: w.media_type, year: w.season_year, cour: w.season_cour ?? null,
-      studio: w.studio ?? null, genres: w.genres ?? [], poster_url: w.poster_url ?? null,
+      studio: w.studio ?? null, source_type: w.source_type, genres: w.genres ?? [], poster_url: w.poster_url ?? null,
       score: w.vote_count ? w.score_sum / w.vote_count : 0, votes: w.vote_count,
       bayesian_score: bayesianScore(w.score_sum, w.vote_count, mean), bucket: key,
       themes_search_text: w.themes.map(t => [t.title,t.artist].filter(Boolean).join(' ')).join(' '),
@@ -62,7 +62,10 @@ export function build(works: Work[], root = 'public/data') {
       total_works: works.length, total_votes: votes, global_mean_score: mean,
       buckets: Object.fromEntries([...groups].map(([key, list]) => [key,list.length]))}) + '\n')
   }
+  return index
 }
+
+export type IndexItem = ReturnType<typeof build>[number]
 
 if (import.meta.main) {
   const path = process.argv.includes('--from-fixtures') ? 'scripts/fixtures/sample-works.json' : 'data/works.json'

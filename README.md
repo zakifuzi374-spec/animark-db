@@ -13,7 +13,9 @@
 - API も使う場合は `npm run db:init:local` → `npm run build` → `npx wrangler pages dev dist` の順に実行します。`GET /api/health` は D1 疎通成功時に 200、失敗時に 503 を返します。
 - PR 前に `npm run lint`、`npm run typecheck`、`npm run test`、`npm run build` を実行します。
 
-`wrangler.toml` の database_id はローカル用の仮値です。デプロイ前に対象の D1 の ID に差し替えてください。
+`wrangler.toml` は本番 D1 に設定済みです。ローカル検証では `--local` を使用してください。
+
+`npm run build` は `public/data/index-lite.json` がないときだけフィクスチャを生成します。開発時は初回に `npm run build:data:fixtures` を実行してから `npm run dev` を起動してください。フィクスチャ生成を明示的に実行すると既存データを置き換えます。
 `scripts/fixtures/sample-works.json` の配信先・評価は架空のテストデータです。
 
 ## 静的データの生成と同期

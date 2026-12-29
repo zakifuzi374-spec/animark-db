@@ -33,7 +33,13 @@
         "plan_type": "UNLIMITED",
         "url": "https://example.invalid/eva"
       }
-    ]
+    ],
+    "genres": [
+      "SF"
+    ],
+    "season_cour": "AUTUMN",
+    "source_type": "ORIGINAL",
+    "title_kana": "しんせいきえゔぁんげりおん"
   },
   {
     "id": "bebop",
@@ -69,7 +75,13 @@
         "plan_type": "UNLIMITED",
         "url": "https://example.invalid/bebop"
       }
-    ]
+    ],
+    "genres": [
+      "SF"
+    ],
+    "season_cour": "SPRING",
+    "source_type": "ORIGINAL",
+    "title_kana": "かうぼーいびばっぷ"
   },
   {
     "id": "mononoke",
@@ -100,7 +112,13 @@
         "plan_type": "RENTAL",
         "url": "https://example.invalid/mononoke"
       }
-    ]
+    ],
+    "genres": [
+      "ファンタジー"
+    ],
+    "season_cour": "SUMMER",
+    "source_type": "ORIGINAL",
+    "title_kana": "もののけひめ"
   },
   {
     "id": "spirited",
@@ -131,7 +149,13 @@
         "plan_type": "RENTAL",
         "url": "https://example.invalid/spirited"
       }
-    ]
+    ],
+    "genres": [
+      "ファンタジー"
+    ],
+    "season_cour": "SUMMER",
+    "source_type": "ORIGINAL",
+    "title_kana": "せんとちひろのかみかくし"
   },
   {
     "id": "naruto",
@@ -172,7 +196,13 @@
         "plan_type": "UNLIMITED",
         "url": "https://example.invalid/naruto"
       }
-    ]
+    ],
+    "genres": [
+      "アクション"
+    ],
+    "season_cour": "AUTUMN",
+    "source_type": "MANGA",
+    "title_kana": "なると"
   },
   {
     "id": "shippuden",
@@ -213,7 +243,13 @@
         "plan_type": "UNLIMITED",
         "url": "https://example.invalid/shippuden"
       }
-    ]
+    ],
+    "genres": [
+      "アクション"
+    ],
+    "season_cour": "WINTER",
+    "source_type": "MANGA",
+    "title_kana": "なるとしっぷうでん"
   },
   {
     "id": "fma",
@@ -249,7 +285,13 @@
         "plan_type": "UNLIMITED",
         "url": "https://example.invalid/fma"
       }
-    ]
+    ],
+    "genres": [
+      "ファンタジー"
+    ],
+    "season_cour": "SPRING",
+    "source_type": "MANGA",
+    "title_kana": "はがねのれんきんじゅつし"
   },
   {
     "id": "steins",
@@ -285,7 +327,13 @@
         "plan_type": "UNLIMITED",
         "url": "https://example.invalid/steins"
       }
-    ]
+    ],
+    "genres": [
+      "SF"
+    ],
+    "season_cour": "SPRING",
+    "source_type": "GAME",
+    "title_kana": "しゅたいんずげーと"
   },
   {
     "id": "titan",
@@ -321,7 +369,13 @@
         "plan_type": "UNLIMITED",
         "url": "https://example.invalid/titan"
       }
-    ]
+    ],
+    "genres": [
+      "アクション"
+    ],
+    "season_cour": "SPRING",
+    "source_type": "MANGA",
+    "title_kana": "しんげきのきょじん"
   },
   {
     "id": "your-name",
@@ -352,7 +406,13 @@
         "plan_type": "RENTAL",
         "url": "https://example.invalid/your-name"
       }
-    ]
+    ],
+    "genres": [
+      "恋愛"
+    ],
+    "season_cour": "SUMMER",
+    "source_type": "ORIGINAL",
+    "title_kana": "きみのなは"
   },
   {
     "id": "kimetsu",
@@ -393,7 +453,13 @@
         "plan_type": "UNLIMITED",
         "url": "https://example.invalid/kimetsu"
       }
-    ]
+    ],
+    "genres": [
+      "アクション"
+    ],
+    "season_cour": "SPRING",
+    "source_type": "MANGA",
+    "title_kana": "きめつのやいば"
   },
   {
     "id": "train",
@@ -429,7 +495,13 @@
         "plan_type": "RENTAL",
         "url": "https://example.invalid/train"
       }
-    ]
+    ],
+    "genres": [
+      "アクション"
+    ],
+    "season_cour": "AUTUMN",
+    "source_type": "MANGA",
+    "title_kana": "げきじょうばんきめつのやいば"
   },
   {
     "id": "jujutsu",
@@ -465,7 +537,13 @@
         "plan_type": "UNLIMITED",
         "url": "https://example.invalid/jujutsu"
       }
-    ]
+    ],
+    "genres": [
+      "アクション"
+    ],
+    "season_cour": "AUTUMN",
+    "source_type": "MANGA",
+    "title_kana": "じゅじゅつかいせん"
   },
   {
     "id": "spy",
@@ -501,7 +579,13 @@
         "plan_type": "UNLIMITED",
         "url": "https://example.invalid/spy"
       }
-    ]
+    ],
+    "genres": [
+      "コメディ"
+    ],
+    "season_cour": "SPRING",
+    "source_type": "MANGA",
+    "title_kana": "すぱいふぁみりー"
   },
   {
     "id": "frieren",
@@ -516,7 +600,9 @@
       {
         "theme_type": "OP",
         "title": "勇者",
-        "artist": "YOASOBI"
+        "artist": "YOASOBI",
+        "episodes_note": "第1〜16話",
+        "mv_url": "https://www.youtube.com/watch?v=OIBODIPC_8Y"
       },
       {
         "theme_type": "ED",
@@ -529,13 +615,39 @@
         "role_type": "CAST",
         "character_name": "フリーレン",
         "person_name": "種﨑敦美"
+      },
+      {
+        "role_type": "DIRECTOR",
+        "person_name": "斎藤圭一郎"
       }
     ],
     "streaming_links": [
       {
-        "service_name": "Sample Video",
-        "plan_type": "UNLIMITED",
-        "url": "https://example.invalid/frieren"
+        "service_name": "Netflix で検索",
+        "url": "https://www.netflix.com/search?q=Frieren"
+      }
+    ],
+    "genres": [
+      "ファンタジー"
+    ],
+    "season_cour": "AUTUMN",
+    "source_type": "MANGA",
+    "title_en": "Frieren: Beyond Journey’s End",
+    "title_kana": "そうそうのふりーれん",
+    "episodes": 28,
+    "histogram": [
+      0,
+      0,
+      0,
+      0,
+      70
+    ],
+    "reviews": [
+      {
+        "name": "サンプル",
+        "score": 5,
+        "body": "旅の終わりから始まる物語。ヒンメルとの記憶をたどる場面が好きです。",
+        "spoiler": true
       }
     ]
   }
