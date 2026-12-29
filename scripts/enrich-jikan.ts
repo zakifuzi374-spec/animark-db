@@ -1,7 +1,5 @@
-import { client } from './http.ts'
+import { client, NetworkLimitError } from './http.ts'
 import type { Work } from './work.ts'
-
-const request = client(1000)
 
 export function parseThemes(data: { openings: string[], endings: string[] }) {
   return [data.openings, data.endings].flatMap((songs, side) =>
@@ -19,9 +17,24 @@ export function parseThemes(data: { openings: string[], endings: string[] }) {
     }))
 }
 
-export async function enrichJikan(work: Work) {
-  if (!work.mal_id) return
-  const result = await request<{data: Parameters<typeof parseThemes>[0]}>(
-    'https://api.jikan.moe/v4/anime/' + work.mal_id + '/themes')
-  work.themes = parseThemes(result.data)
+export function createJikanEnricher() {
+  const request = client(1000, 3)
+  let skip = process.env.SKIP_JIKAN === '1'
+  if (skip) console.log('Skipping Jikan: SKIP_JIKAN=1')
+
+  return async function enrichJikan(work: Work) {
+    if (!work.mal_id) return true
+    if (skip) return false
+    try {
+      const result = await request<{data: Parameters<typeof parseThemes>[0]}>(
+        'https://api.jikan.moe/v4/anime/' + work.mal_id + '/themes')
+      work.themes = parseThemes(result.data)
+      return true
+    } catch (error) {
+      if (!(error instanceof NetworkLimitError)) throw error
+      skip = true
+      console.warn(`Skipping Jikan for the rest of this run: ${error.message}`)
+      return false
+    }
+  }
 }

@@ -1,7 +1,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { discover, wikipedia } from './fetch-wikidata.ts'
 import { enrichAnilist } from './enrich-anilist.ts'
-import { enrichJikan } from './enrich-jikan.ts'
+import { createJikanEnricher } from './enrich-jikan.ts'
 import { enrichTmdb } from './enrich-tmdb.ts'
 import { build } from './build-static-json.ts'
 import type { Work } from './work.ts'
@@ -38,11 +38,11 @@ export function changes(previous: Work[], incoming: Work[], now: number) {
   return pending
 }
 
-export async function enrichImagesAndThemes(work: Work, now: number) {
+export async function enrichImagesAndThemes(work: Work, now: number, enrichJikan = createJikanEnricher()) {
   let complete = true
   for (const enrich of [enrichJikan, enrichTmdb]) {
     try {
-      await enrich(work)
+      if (await enrich(work) === false) complete = false
     } catch (error) {
       console.warn(work.id, error instanceof Error ? error.message : 'Enrichment failed')
       complete = false
@@ -65,12 +65,13 @@ async function sync() {
   pending.sort((a,b) => (a.synced_at ?? '').localeCompare(b.synced_at ?? ''))
   const batch = pending.slice(0, process.env.GITHUB_EVENT_NAME === 'schedule' ? 1500 : limit)
   console.log({found:incoming.length, pending:pending.length, batch:batch.length})
+  const enrichJikan = createJikanEnricher()
   for (let i = 0; i < batch.length; i += 20) {
     const group = batch.slice(i,i+20)
     await wikipedia(group)
     await enrichAnilist(group)
     for (const work of group) {
-      await enrichImagesAndThemes(work, now)
+      await enrichImagesAndThemes(work, now, enrichJikan)
       catalog.set(work.id, work)
     }
   }

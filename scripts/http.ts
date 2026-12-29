@@ -1,7 +1,10 @@
 import { setTimeout as sleep } from 'node:timers/promises'
 
+export class NetworkLimitError extends Error {}
+
 // Each service is consumed serially. Reserve a new slot even on retries.
-export function client(interval: number) {
+export function client(interval: number, networkLimit = Infinity) {
+  let failures = 0
   let next = 0
   return async function request<T>(url: string, options: RequestInit = {}): Promise<T> {
     const headers = new Headers(options.headers)
@@ -11,9 +14,15 @@ export function client(interval: number) {
       await sleep(Math.max(0, next - Date.now()))
       next = Date.now() + interval
       let retryable = true
+      let httpError = false
       try {
         const response = await fetch(url, { ...options, headers, signal: AbortSignal.timeout(65000) })
-        if (response.ok) return await response.json() as T
+        if (response.ok) {
+          const data = await response.json() as T
+          failures = 0
+          return data
+        }
+        httpError = true
         retryable = response.status === 429 || response.status >= 500 || response.status === 408
         const after = response.headers.get('Retry-After')
         if (after) {
@@ -22,6 +31,11 @@ export function client(interval: number) {
         }
         throw new Error(new URL(url).hostname + ' HTTP ' + response.status)
       } catch (error) {
+        // Count transport failures per attempt, including timeouts while reading the body.
+        if (httpError || error instanceof SyntaxError) failures = 0
+        else if (++failures >= networkLimit) {
+          throw new NetworkLimitError(`${networkLimit} consecutive network errors or timeouts`, {cause:error})
+        }
         if (!retryable || attempt >= 3) throw error
         next = Math.max(next, Date.now() + 2000 * 2 ** attempt)
       }
