@@ -21,8 +21,8 @@ it('ランキングに全作品と評価、順位、保存ボタンを表示', (
   for (const text of ['data-rank="1"', '5.00', 'Clip!', 'Mark!', '/works/frieren'])
     expect(html).toContain(text)
 })
-it('画像なしならタイトル入りのポスターを描画', () => {
-  expect(render(<Poster work={first} />)).toContain('<strong>葬送のフリーレン</strong>')
+it('画像なしなら頭文字入りのポスターを描画', () => {
+  expect(render(<Poster work={first} />)).toContain('<strong aria-hidden="true">葬</strong>')
   expect(render(<Poster work={{ ...first, poster_url: '/test.jpg' }} />)).toContain('<img')
 })
 it('検索対象と絞り込みを確認', () => {
@@ -49,7 +49,7 @@ it('日本時間のクール境界で今期を判定', () => {
 it('詳細画面に歴代順位と0.5刻みの入力欄を表示', () => {
   const html = render(<Detail works={works} work={first} />)
   expect(html).toContain('歴代 1 位')
-  expect(html.match(/★ [0-5]\.[05]<\/option>/g)).toHaveLength(10)
+  expect(html.match(/aria-label="★ [0-5]\.[05]"/g)).toHaveLength(10)
   expect(html).toContain('★ 0.5')
 })
 it('ネタバレを初期状態で隠し本文をエスケープ', () => {
@@ -57,4 +57,18 @@ it('ネタバレを初期状態で隠し本文をエスケープ', () => {
   expect(html).toContain('aria-hidden="true"')
   expect(html).toContain('ネタバレを表示')
   expect(html).toContain('&lt;script&gt;')
+})
+
+it('全件未評価なら新しいクールと画像を優先し順位や星を出さない', () => {
+  const row = { ...first, votes: 0, poster_url: null, cour: 'SPRING' as const }
+  const rows = [
+    row,
+    { ...row, id: 'new', cour: 'AUTUMN' as const },
+    { ...row, id: 'image', poster_url: '/a.jpg' },
+  ]
+  const html = render(<Catalog works={rows} explore={false} />)
+  expect(html.indexOf('/works/new')).toBeLessThan(html.indexOf('/works/image'))
+  expect(html.indexOf('/works/image')).toBeLessThan(html.indexOf('/works/frieren'))
+  expect(html).not.toMatch(/data-rank|class="score"|条件をクリア/)
+  expect(render(<Detail works={rows} work={row} />)).not.toMatch(/歴代|class="score"|評価分布/)
 })

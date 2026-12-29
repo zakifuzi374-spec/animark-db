@@ -67,21 +67,35 @@ export function MyPage({ works, handle }: { works: Item[]; handle?: string }) {
   const rows = profile?.entries ?? a.rows
   const filters: Record<string, (r: Row) => boolean> = {
     すべて: () => true,
-    'Clip!': (r) => !!r.clip,
-    'Mark!': (r) => !!r.mark,
+    見たい: (r) => !!r.clip || r.status === 'PLAN_TO_WATCH',
+    視聴中: (r) => r.status === 'WATCHING',
+    視聴済: (r) => r.status === 'COMPLETED' || (!r.status && !!r.mark),
     ランキング: (r) => !!r.score,
   }
-  for (const [key, label] of Object.entries(statuses))
-    filters[label] = (r) => (r.status ?? (r.mark ? 'COMPLETED' : 'PLAN_TO_WATCH')) === key
   const list = rows.filter(filters[tab])
   if (tab === 'ランキング') list.sort((x, y) => y.score! - x.score!)
   const local =
     a.ready && !handle && a.user ? localRows().filter((r) => !rows.some((s) => s.id === r.id)) : []
+  const empty = !handle && !rows.length
+  const invitation = (
+    <div className="invitation">
+      <h1>観た・気になるアニメを記録しよう</h1>
+      <a className="primary" href="/explore">
+        作品を探す
+      </a>
+      {!a.user && (
+        <button onClick={() => a.dialog.current?.showModal()}>
+          記録を公開・共有するなら参加（表示名だけでOK）
+        </button>
+      )}
+    </div>
+  )
+  if (empty && !a.user) return invitation
   const catalog = new Map(works.map((w) => [w.id, w]))
   return (
     <>
-      <section>
-        <h1>{user ? user.name + ' @' + user.handle : 'マイページ'}</h1>
+      <section className="profile">
+        {!empty && <h1>{user ? user.name + ' @' + user.handle : 'マイページ'}</h1>}
         {!handle &&
           (a.user ? (
             <>
@@ -129,17 +143,17 @@ export function MyPage({ works, handle }: { works: Item[]; handle?: string }) {
               ログイン・かんたん参加
             </button>
           ))}
-        <h2>{handle ? 'マイランキング' : a.user ? '視聴記録' : '端末内の記録'}</h2>
-        {!handle && (
-          <div className="filters">
+        {empty && invitation}
+        {!handle && !empty && (
+          <div className="tabs">
             {Object.keys(filters).map((t) => (
               <button key={t} aria-pressed={tab === t} onClick={() => select(t)}>
-                {t} {rows.filter(filters[t]).length}
+                {t} {rows.filter(filters[t]).length || null}
               </button>
             ))}
           </div>
         )}
-        {!list.length && <p>まだ記録がありません</p>}
+        {!empty && !list.length && <p>まだ記録がありません</p>}
         {list.map((r, i) => {
           const w = catalog.get(r.id)
           return (

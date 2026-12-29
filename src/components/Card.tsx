@@ -10,82 +10,113 @@ export function Poster({ work: w }: { work: Item }) {
     <div
       className="poster"
       style={{
-        background: `linear-gradient(155deg,hsl(${hue} 37% 21%),hsl(${hue + 18} 36% 48%) 58%,hsl(${hue + 45} 65% 81%))`,
+        background: `linear-gradient(155deg,hsl(${hue} 25% 27%),hsl(${hue + 18} 24% 47%) 58%,hsl(${hue + 45} 34% 77%))`,
       }}
     >
       {w.poster_url && !failed ? (
         <img loading="lazy" alt={w.title_ja} src={w.poster_url} onError={() => setFailed(true)} />
       ) : (
-        <>
-          <svg viewBox="0 0 150 200" aria-hidden="true">
-            {Array.from({ length: 22 }, (_, i) => (
-              <circle
-                key={i}
-                cx={(seed + i * 107) % 150}
-                cy={(seed + i * i * 13) % 100}
-                r={i % 3 === 0 ? 0.8 : 0.4}
-                fill="#fff9"
-              />
-            ))}
-            <g transform={seed % 2 ? 'translate(150 0) scale(-1 1)' : ''}>
-              <circle cx={95 + (seed % 20)} cy="134" r={16 + (seed % 22)} fill="#fff6ddbb" />
-              <path d={`M0 155 L42 ${112 + (seed % 38)} 95 162 150 128 V200H0Z`} fill="#14233644" />
-              <path d="M0 145 Q60 184 150 151V200H0Z" fill="#101f3566" />
-              <path d="M0 190 Q90 185 150 153V200H0Z" fill="#0a172b99" />
-            </g>
-          </svg>
-          <strong>{w.title_ja}</strong>
-          <small>
-            {label(w.media_type)} / {w.year}
-          </small>
-        </>
+        <strong aria-hidden="true">{Array.from(w.title_ja)[0]}</strong>
       )}
     </div>
   )
 }
-export function Actions({ state: { entry, save, error } }: { state: ReturnType<typeof useEntry> }) {
+export function Actions({
+  state: { entry, save, error },
+  icons = false,
+  title = '',
+}: {
+  icons?: boolean
+  title?: string
+  state: ReturnType<typeof useEntry>
+}) {
   return (
     <div className="actions">
-      <button aria-pressed={!!entry.clip} onClick={() => save({ clip: !entry.clip })}>
-        {entry.clip ? '✓' : '＋'} Clip!
+      <button
+        aria-label={icons ? title + ' Clip! 見たい' : undefined}
+        aria-pressed={!!entry.clip}
+        onClick={() => save({ clip: !entry.clip })}
+      >
+        {icons ? (
+          <svg
+            width="20"
+            height="20"
+            viewBox="0 0 24 24"
+            fill={entry.clip ? 'currentColor' : 'none'}
+            stroke="currentColor"
+            strokeWidth="2"
+          >
+            <path d="M6 3h12v18l-6-4-6 4Z" />
+          </svg>
+        ) : (
+          'Clip!'
+        )}
       </button>
       <button
+        aria-label={icons ? title + ' Mark! 視聴済' : undefined}
         aria-pressed={!!entry.mark}
         onClick={() =>
           save({ mark: !entry.mark, status: entry.mark ? 'PLAN_TO_WATCH' : 'COMPLETED' })
         }
       >
-        ✓ Mark!
+        {icons ? (
+          <svg
+            width="22"
+            height="22"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2.5"
+          >
+            <path d="m4 12 5 5L20 6" />
+          </svg>
+        ) : (
+          'Mark!'
+        )}
       </button>
       {error && <small role="alert">保存できませんでした</small>}
     </div>
   )
 }
 export function Score({ work: w }: { work: Item }) {
+  if (!w.votes) return null
   return (
     <div className="score">
-      <b>★</b> {w.votes ? w.score.toFixed(2) : '—'}{' '}
-      <small>({w.votes.toLocaleString('ja-JP')})</small>
+      <b>★</b> {w.score.toFixed(2)} <small>({w.votes.toLocaleString('ja-JP')})</small>
     </div>
   )
 }
-export function Card({ work: w, position }: { work: Item; position?: number }) {
+export function Card({
+  work: w,
+  position,
+  icons,
+  hint,
+}: {
+  icons?: boolean
+  hint?: string
+  work: Item
+  position?: number
+}) {
   const state = useEntry(w.id)
   return (
     <article className="card">
       <a href={'/works/' + encodeURIComponent(w.id)}>
         <Poster work={w} />
-        {position && (
+        {w.votes > 0 && position && (
           <b className="rank" data-rank={position}>
             {position}
           </b>
         )}
         <div className="caption">
           <h3>{w.title_ja}</h3>
+          <small>
+            {w.year} ・ {w.studio || label(w.media_type)}
+          </small>
+          {hint && <small className="hint">{hint}</small>}
           <Score work={w} />
         </div>
       </a>
-      <Actions state={state} />
+      <Actions icons={icons} title={w.title_ja} state={state} />
     </article>
   )
 }
