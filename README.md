@@ -15,3 +15,17 @@
 
 `wrangler.toml` の database_id はローカル用の仮値です。デプロイ前に対象の D1 の ID に差し替えてください。
 `scripts/fixtures/sample-works.json` の配信先・評価は架空のテストデータです。
+
+## 静的データの生成と同期
+
+Node.js 24 で実行します。生成処理は public/data/buckets と rankings の古い JSON を削除します。
+
+- `npm run build:data:fixtures` はサンプルだけを使って public/data を置き換えます。架空の評価を含むため、この出力はコミットしません。
+- `START_YEAR=2016 END_YEAR=2026 LIMIT=100 npm run sync:data` は公開年の新しい順に最大100件を照合します。年は両端を含みます。指定なしでは1917年から今年までが対象です。
+- `node scripts/build-static-json.ts` は同期済みの data/works.json から静的データを復元します。初回同期前はフィクスチャを使ってください。
+
+毎週日曜 02:13 UTC と手動実行時に GitHub Actions が動きます。Wikidata の一覧を QID で前回分と比較し、新規・変更・補完失敗・90日経過分を補完します。定期実行は時間制限を考慮して1回1500件まで補完し、残りは次回以降に回します。範囲外の既存作品は保持します。削除された作品の自動除外は行いません。変更があれば正規化データと公開用 JSON を実行ブランチにコミットします。
+
+作品の照合には外部 ID を使用します。AniList は主要キャストとスタッフを収録し、Jikan は MAL ID のある作品を対象にします。任意の GitHub Secret `TMDB_ACCESS_TOKEN` を設定すると TMDB の画像 URL を優先します。画像ファイルは取得しません。公開時は SPEC §6 の出典表記と非商用条件を守ってください。
+
+index-lite.json の bucket に対応する buckets/<bucket>.json を読み込みます。1989年まではまとめて1つ、1990年代と2000年代は年代別、2010〜2059年は年別、それ以降は年代別です。ランキングは投票総和から全体平均を求め、信頼しきい値10で上位200件を出力します。D1 からの評価取り込みは含みません。
