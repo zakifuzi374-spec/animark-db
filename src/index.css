@@ -3,7 +3,8 @@
   --bg: #0a0b0f;
   --surface: #141720;
   --glass: rgba(20, 23, 32, 0.82);
-  --gold: #f5c518;
+  --accent: #e50914;
+  --accent-hover: #ff2a36;
   --muted: #94a3b8;
   --pad: clamp(16px, 4vw, 84px);
   font:
@@ -12,7 +13,7 @@
     sans-serif;
   color: #ffffff;
   background: var(--bg);
-  accent-color: var(--gold);
+  accent-color: #fff;
 }
 * {
   box-sizing: border-box;
@@ -35,6 +36,7 @@ a {
 button,
 input,
 textarea,
+.secondary,
 .primary,
 .chips a {
   font: inherit;
@@ -141,14 +143,16 @@ header {
   letter-spacing: -1px;
   gap: 6px;
 }
-.logo svg,
+.logo svg {
+  color: var(--accent);
+}
 [aria-current],
 .score b,
 .eyebrow,
 .tmdb,
 .external,
 .stars .lit {
-  color: var(--gold);
+  color: #fff;
 }
 header nav {
   display: none;
@@ -186,7 +190,7 @@ header nav svg {
   gap: 3px;
 }
 .bottom [aria-current] svg {
-  filter: drop-shadow(0 0 8px #f5c51877);
+  filter: drop-shadow(0 0 8px #e5091477);
 }
 .quick,
 .tabs,
@@ -229,15 +233,19 @@ header nav svg {
   scrollbar-width: none;
 }
 .quick .filter {
-  color: var(--gold);
+  color: #fff;
   margin-left: auto;
   gap: 6px;
 }
-button[aria-pressed='true']:not(.dots button, .stars button),
+button[aria-pressed='true']:not(.dots button, .stars button) {
+  background: rgba(255, 255, 255, 0.16);
+  color: #fff;
+  backdrop-filter: blur(12px);
+}
 .primary,
 .actions > .primary {
-  background: var(--gold);
-  color: var(--bg);
+  background: var(--accent);
+  color: #fff;
 }
 .hero {
   position: relative;
@@ -257,7 +265,7 @@ button[aria-pressed='true']:not(.dots button, .stars button),
 .art {
   overflow: hidden;
   z-index: -1;
-  background: radial-gradient(ellipse at 70% 30%, #443623, transparent 70%);
+  background: radial-gradient(ellipse at 70% 30%, #42202c, transparent 70%);
 }
 .art > div:first-child:not(.poster) {
   background: center/cover;
@@ -287,10 +295,10 @@ button[aria-pressed='true']:not(.dots button, .stars button),
   right: 1%;
   border-radius: 50%;
   background:
-    radial-gradient(circle at 31% 22%, #f5c51855, transparent 55%),
-    linear-gradient(145deg, #705433, #141720 57%);
+    radial-gradient(circle at 31% 22%, #e5091455, transparent 55%),
+    linear-gradient(145deg, #532334, #141720 57%);
   box-shadow:
-    -10px -12px 80px #f5c51821,
+    -10px -12px 80px #e5091421,
     inset 1px 2px 3px #e6fffe77;
 }
 .art .poster:has(strong):after {
@@ -356,7 +364,7 @@ button[aria-pressed='true']:not(.dots button, .stars button),
   height: 7px;
 }
 .dots button[aria-pressed='true']:after {
-  background: var(--gold);
+  background: #fff;
   width: 26px;
 }
 .heading {
@@ -422,7 +430,7 @@ button[aria-pressed='true']:not(.dots button, .stars button),
   font: 600 6cqw system-ui;
   letter-spacing: 0.18em;
   margin-bottom: 10cqw;
-  color: #e5dac1;
+  color: #e2e8f0;
 }
 .caption {
   margin-top: 9px;
@@ -459,7 +467,7 @@ button[aria-pressed='true']:not(.dots button, .stars button),
   margin: 18px 0;
 }
 .active button {
-  color: var(--gold);
+  color: #fff;
 }
 dialog {
   border: none;
@@ -615,7 +623,7 @@ form,
   max-width: 470px;
   margin: 14vh auto;
   text-align: center;
-  background: radial-gradient(ellipse at top, #322b18, transparent 68%);
+  background: radial-gradient(ellipse at top, #261922, transparent 68%);
   padding: 50px 8px;
 }
 .invitation h1 {
@@ -712,12 +720,12 @@ main > [role='alert'] {
 }
 .primary:hover,
 .actions > .primary:hover {
-  background: #ffd43b;
+  background: var(--accent-hover);
   filter: none;
 }
 main > .hero {
-  min-height: clamp(310px, 42svh, 415px);
-  padding-top: 68px;
+  min-height: clamp(224px, 32svh, 290px);
+  padding-top: 48px;
 }
 main > .hero h1 {
   font-size: clamp(23px, 3vw, 40px);
@@ -732,7 +740,21 @@ main > .hero .art:after {
 @media (min-width: 768px) {
   main > .hero {
     align-items: center;
-    padding-top: 40px;
+    min-height: clamp(260px, calc(100svh - 550px), 430px);
+    padding: 24px 12vw 0;
+  }
+  main > .hero .art .poster {
+    width: 48%;
+    right: 10%;
+  }
+  .quick.overlay {
+    margin-inline: 0;
+    padding-inline: 4vw;
+  }
+  main > .hero .art .poster img {
+    object-fit: cover;
+    width: min(100%, 46svh);
+    mask-image: linear-gradient(90deg, transparent, #000 15%, #000 85%, transparent);
   }
   main > .hero .art:after {
     background:
@@ -792,7 +814,7 @@ main > .segments button {
 }
 .period output {
   float: right;
-  color: var(--gold);
+  color: #fff;
   font-variant-numeric: tabular-nums;
 }
 .period h3 {
@@ -805,7 +827,7 @@ main > .segments button {
   align-items: center;
 }
 .slider > div {
-  margin-inline: 24px;
+  margin-inline: 44px;
   height: 6px;
   border-radius: 6px;
   background: #414657;
@@ -814,14 +836,14 @@ main > .segments button {
 .slider > div > div {
   position: absolute;
   height: 100%;
-  margin-inline: -12px;
-  background: var(--gold);
+  margin-inline: -22px;
+  background: var(--accent);
 }
 .slider input[type='range']:last-child {
-  left: 24px;
+  left: 44px;
 }
 .slider input[type='range'] {
-  width: calc(100% - 24px);
+  width: calc(100% - 44px);
   position: absolute;
   inset: 0;
   height: 44px;
@@ -833,23 +855,25 @@ main > .segments button {
 }
 .slider input::-webkit-slider-thumb {
   appearance: none;
-  width: 24px;
-  height: 24px;
-  border-radius: 50%;
-  background: white;
-  border: 2px solid #fff;
-  box-shadow: 0 2px 9px #0009;
+  width: 44px;
+  height: 44px;
+  border: none;
+  background: radial-gradient(circle, white 11px, transparent 12px);
+  filter: drop-shadow(0 2px 4px #0009);
   pointer-events: auto;
   cursor: grab;
   touch-action: none;
 }
 .slider input::-moz-range-thumb {
-  width: 24px;
-  height: 24px;
+  appearance: none;
+  width: 44px;
+  height: 44px;
   border: none;
-  border-radius: 50%;
-  background: white;
+  background: radial-gradient(circle, white 11px, transparent 12px);
+  filter: drop-shadow(0 2px 4px #0009);
   pointer-events: auto;
+  cursor: grab;
+  touch-action: none;
 }
 .presets button,
 .sheet .presets button {
@@ -858,7 +882,7 @@ main > .segments button {
 }
 .sheet .expand {
   background: none !important;
-  color: var(--gold);
+  color: #fff;
   font-size: 13px;
 }
 .sheet .studio {
@@ -876,7 +900,7 @@ main > .segments button {
   text-align: left;
 }
 .sheet .studio[aria-pressed='true'] {
-  color: var(--gold) !important;
+  color: #fff !important;
 }
 .studio i {
   display: block;
@@ -885,7 +909,7 @@ main > .segments button {
   border-radius: 8px;
 }
 .studio i i {
-  background: var(--gold);
+  background: #fff;
 }
 .options {
   padding-bottom: 24px;
@@ -918,24 +942,64 @@ main > .segments button {
 .feed a[href^='/u/'],
 .feed b,
 .score {
-  color: var(--gold);
+  color: #fff;
 }
-@media (max-width: 599px) {
-  .home-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-@media (min-width: 768px) {
-  .home-grid {
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-  }
-}
-
 .review b,
 .record small b,
 .bar {
-  color: var(--gold);
+  color: #fff;
 }
 .sheet .options {
   scrollbar-width: thin;
+}
+.picks {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 12px;
+  line-height: 1.5;
+}
+.picks b {
+  display: block;
+  margin-top: 6px;
+}
+.result-count {
+  text-align: center;
+  font-weight: 700;
+}
+@media (max-width: 767px) {
+  header {
+    height: 56px;
+  }
+  main:has(> .hero) {
+    padding-top: 66px;
+  }
+  header .tools {
+    display: none;
+  }
+  .detail {
+    padding-bottom: calc(110px + env(safe-area-inset-bottom));
+  }
+  .home-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 18px 9px;
+    margin-top: 10px;
+  }
+  main > .segments {
+    margin-block: 6px 10px;
+  }
+  .home-grid .caption h3 {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    white-space: normal;
+    font-size: 13px;
+    line-height: 1.35;
+  }
+  main > .hero .actions {
+    margin-top: 10px;
+  }
+  main > .hero .dots button {
+    padding-block: 14px;
+  }
 }

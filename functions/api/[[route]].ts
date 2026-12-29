@@ -177,7 +177,7 @@ app.get('/feed', async (c) => {
       FROM recent WHERE recency <= 10
     )
     SELECT handle,display_name AS name,work_id AS id,score
-    FROM favorites f JOIN users u ON u.id=f.user_id WHERE position <= 3
+    FROM favorites f JOIN users u ON u.id=f.user_id WHERE position <= 3 AND score >= 4.0
     ORDER BY activity DESC,handle,position LIMIT 24`),
   ])
   const users = new Map<

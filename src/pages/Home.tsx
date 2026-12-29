@@ -1,3 +1,4 @@
+import { wanted } from '../lib/record'
 import { Period, Segments, type Filters } from '../components/Period'
 import { Feed } from './Feed'
 import { useContext, useState, useMemo, useRef } from 'react'
@@ -100,6 +101,8 @@ export function Home({
     const latest = Math.max(...works.map((w) => w.year))
     const season = now.length >= 5 ? now : picks.filter((w) => w.year === latest)
     const pool = season.filter((w) => w.poster_url)
+    // 少数のクールでも一覧に最低1件を残す。
+    const reserved = season.length <= 3 && picks.length > 1 ? season.at(-1) : undefined
     const features = [
       ...new Set([
         ...pool.filter((w) => w.title_ja.length <= 22),
@@ -108,17 +111,17 @@ export function Home({
         ...season,
         ...picks,
       ]),
-    ].slice(0, 3)
+    ].filter((w) => w !== reserved).slice(0, 3)
     return {
       items: new Map(works.map((w) => [w.id, w])),
       picks,
       features,
       top: ranking(picks),
-      season,
+      season: season.filter((w) => !features.includes(w)),
     }
   }, [works])
   const mine = account?.rows
-    .filter((r) => r.clip || r.status === 'WATCHING' || r.status === 'PLAN_TO_WATCH')
+    .filter((r) => wanted(r) || r.status === 'WATCHING')
     .map((r) => items.get(r.id))
     .filter((w): w is Item => !!w)
   const view = filters.view || tabs[0]
@@ -158,7 +161,14 @@ export function Home({
         <Feed items={items} />
       ) : (
         <>
-          {view === tabs[2] && <Period filters={filters} update={change} />}
+          {view === tabs[2] && (
+            <>
+              <Period filters={filters} update={change} />
+              <p className="result-count" role="status">
+                {rows.length.toLocaleString('ja-JP')}件
+              </p>
+            </>
+          )}
           {view === tabs[1] && !top[0]?.votes && (
             <small>まだ投票がないため、注目作品を紹介しています。</small>
           )}

@@ -147,7 +147,7 @@ export function RecordForm({
             <input name="spoiler" type="checkbox" defaultChecked={entry.spoiler} /> ネタバレあり
           </label>
           {state.error && <p role="alert">保存できませんでした</p>}
-          <button type="submit" className="primary">
+          <button type="submit">
             保存
           </button>
           <button
@@ -280,7 +280,7 @@ export function Detail({ works, work: w }: { works: Item[]; work: Item }) {
           '読み込み中…'
         ) : (
           <>
-            {tab === '作品情報' && d.synopsis && (
+            {tab === '作品情報' && hasJapaneseSynopsis(d.synopsis) && (
               <section>
                 <h2>あらすじ</h2>
                 <Synopsis text={d.synopsis} />
@@ -450,4 +450,8 @@ function Synopsis({ text }: { text: string }) {
       )}
     </p>
   )
+}
+
+export function hasJapaneseSynopsis(text?: string | null): text is string {
+  return !!text && /[ぁ-んァ-ヶ]/.test(text)
 }

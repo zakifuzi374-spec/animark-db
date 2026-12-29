@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useState, useRef } from 'react'
+import { updateEntry } from './record'
 import type { Entry, Row, Profile } from './record'
 export function api<T>(path: string): Promise<T>
 export function api(path: string, method: string, data?: unknown): Promise<unknown>
@@ -88,7 +89,7 @@ export function useEntry(id: string) {
   const { id: workId, ...entry } = row ?? { id }
   const [error, setError] = useState(false)
   async function save(change: Entry) {
-    const ok = await account?.write(workId, { ...entry, ...change })
+    const ok = await account?.write(workId, updateEntry(entry, change))
     setError(!ok)
     return ok
   }
