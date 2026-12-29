@@ -1,0 +1,542 @@
+[
+  {
+    "id": "eva",
+    "title_ja": "新世紀エヴァンゲリオン",
+    "season_year": 1995,
+    "media_type": "TV",
+    "studio": "GAINAX",
+    "vote_count": 0,
+    "score_sum": 0.0,
+    "relations": [],
+    "themes": [
+      {
+        "theme_type": "OP",
+        "title": "残酷な天使のテーゼ",
+        "artist": "高橋洋子"
+      },
+      {
+        "theme_type": "ED",
+        "title": "FLY ME TO THE MOON",
+        "artist": "CLAIRE"
+      }
+    ],
+    "credits": [
+      {
+        "role_type": "CAST",
+        "character_name": "碇シンジ",
+        "person_name": "緒方恵美"
+      }
+    ],
+    "streaming_links": [
+      {
+        "service_name": "Sample Video",
+        "plan_type": "UNLIMITED",
+        "url": "https://example.invalid/eva"
+      }
+    ]
+  },
+  {
+    "id": "bebop",
+    "title_ja": "カウボーイビバップ",
+    "season_year": 1998,
+    "media_type": "TV",
+    "studio": "サンライズ",
+    "vote_count": 5,
+    "score_sum": 17.5,
+    "relations": [],
+    "themes": [
+      {
+        "theme_type": "OP",
+        "title": "Tank!",
+        "artist": "シートベルツ"
+      },
+      {
+        "theme_type": "ED",
+        "title": "THE REAL FOLK BLUES",
+        "artist": "山根麻以"
+      }
+    ],
+    "credits": [
+      {
+        "role_type": "CAST",
+        "character_name": "スパイク・スピーゲル",
+        "person_name": "山寺宏一"
+      }
+    ],
+    "streaming_links": [
+      {
+        "service_name": "Sample Video",
+        "plan_type": "UNLIMITED",
+        "url": "https://example.invalid/bebop"
+      }
+    ]
+  },
+  {
+    "id": "mononoke",
+    "title_ja": "もののけ姫",
+    "season_year": 1997,
+    "media_type": "MOVIE",
+    "studio": "スタジオジブリ",
+    "vote_count": 10,
+    "score_sum": 40.0,
+    "relations": [],
+    "themes": [
+      {
+        "theme_type": "ED",
+        "title": "もののけ姫",
+        "artist": "米良美一"
+      }
+    ],
+    "credits": [
+      {
+        "role_type": "CAST",
+        "character_name": "アシタカ",
+        "person_name": "松田洋治"
+      }
+    ],
+    "streaming_links": [
+      {
+        "service_name": "Sample Video",
+        "plan_type": "RENTAL",
+        "url": "https://example.invalid/mononoke"
+      }
+    ]
+  },
+  {
+    "id": "spirited",
+    "title_ja": "千と千尋の神隠し",
+    "season_year": 2001,
+    "media_type": "MOVIE",
+    "studio": "スタジオジブリ",
+    "vote_count": 15,
+    "score_sum": 67.5,
+    "relations": [],
+    "themes": [
+      {
+        "theme_type": "ED",
+        "title": "いつも何度でも",
+        "artist": "木村弓"
+      }
+    ],
+    "credits": [
+      {
+        "role_type": "CAST",
+        "character_name": "千尋",
+        "person_name": "柊瑠美"
+      }
+    ],
+    "streaming_links": [
+      {
+        "service_name": "Sample Video",
+        "plan_type": "RENTAL",
+        "url": "https://example.invalid/spirited"
+      }
+    ]
+  },
+  {
+    "id": "naruto",
+    "title_ja": "NARUTO -ナルト-",
+    "season_year": 2002,
+    "media_type": "TV",
+    "studio": "ぴえろ",
+    "vote_count": 20,
+    "score_sum": 100.0,
+    "relations": [
+      {
+        "to_work_id": "shippuden",
+        "relation_type": "SEQUEL"
+      }
+    ],
+    "themes": [
+      {
+        "theme_type": "OP",
+        "title": "R★O★C★K★S",
+        "artist": "HOUND DOG"
+      },
+      {
+        "theme_type": "ED",
+        "title": "Wind",
+        "artist": "Akeboshi"
+      }
+    ],
+    "credits": [
+      {
+        "role_type": "CAST",
+        "character_name": "うずまきナルト",
+        "person_name": "竹内順子"
+      }
+    ],
+    "streaming_links": [
+      {
+        "service_name": "Sample Video",
+        "plan_type": "UNLIMITED",
+        "url": "https://example.invalid/naruto"
+      }
+    ]
+  },
+  {
+    "id": "shippuden",
+    "title_ja": "NARUTO -ナルト- 疾風伝",
+    "season_year": 2007,
+    "media_type": "TV",
+    "studio": "ぴえろ",
+    "vote_count": 25,
+    "score_sum": 75.0,
+    "relations": [
+      {
+        "to_work_id": "naruto",
+        "relation_type": "PREQUEL"
+      }
+    ],
+    "themes": [
+      {
+        "theme_type": "OP",
+        "title": "Hero's Come Back!!",
+        "artist": "nobodyknows+"
+      },
+      {
+        "theme_type": "ED",
+        "title": "流れ星〜Shooting Star〜",
+        "artist": "HOME MADE 家族"
+      }
+    ],
+    "credits": [
+      {
+        "role_type": "CAST",
+        "character_name": "うずまきナルト",
+        "person_name": "竹内順子"
+      }
+    ],
+    "streaming_links": [
+      {
+        "service_name": "Sample Video",
+        "plan_type": "UNLIMITED",
+        "url": "https://example.invalid/shippuden"
+      }
+    ]
+  },
+  {
+    "id": "fma",
+    "title_ja": "鋼の錬金術師 FULLMETAL ALCHEMIST",
+    "season_year": 2009,
+    "media_type": "TV",
+    "studio": "ボンズ",
+    "vote_count": 30,
+    "score_sum": 105.0,
+    "relations": [],
+    "themes": [
+      {
+        "theme_type": "OP",
+        "title": "again",
+        "artist": "YUI"
+      },
+      {
+        "theme_type": "ED",
+        "title": "嘘",
+        "artist": "シド"
+      }
+    ],
+    "credits": [
+      {
+        "role_type": "CAST",
+        "character_name": "エドワード・エルリック",
+        "person_name": "朴璐美"
+      }
+    ],
+    "streaming_links": [
+      {
+        "service_name": "Sample Video",
+        "plan_type": "UNLIMITED",
+        "url": "https://example.invalid/fma"
+      }
+    ]
+  },
+  {
+    "id": "steins",
+    "title_ja": "STEINS;GATE",
+    "season_year": 2011,
+    "media_type": "TV",
+    "studio": "WHITE FOX",
+    "vote_count": 35,
+    "score_sum": 140.0,
+    "relations": [],
+    "themes": [
+      {
+        "theme_type": "OP",
+        "title": "Hacking to the Gate",
+        "artist": "いとうかなこ"
+      },
+      {
+        "theme_type": "ED",
+        "title": "刻司ル十二ノ盟約",
+        "artist": "ファンタズム"
+      }
+    ],
+    "credits": [
+      {
+        "role_type": "CAST",
+        "character_name": "岡部倫太郎",
+        "person_name": "宮野真守"
+      }
+    ],
+    "streaming_links": [
+      {
+        "service_name": "Sample Video",
+        "plan_type": "UNLIMITED",
+        "url": "https://example.invalid/steins"
+      }
+    ]
+  },
+  {
+    "id": "titan",
+    "title_ja": "進撃の巨人",
+    "season_year": 2013,
+    "media_type": "TV",
+    "studio": "WIT STUDIO",
+    "vote_count": 40,
+    "score_sum": 180.0,
+    "relations": [],
+    "themes": [
+      {
+        "theme_type": "OP",
+        "title": "紅蓮の弓矢",
+        "artist": "Linked Horizon"
+      },
+      {
+        "theme_type": "ED",
+        "title": "美しき残酷な世界",
+        "artist": "日笠陽子"
+      }
+    ],
+    "credits": [
+      {
+        "role_type": "CAST",
+        "character_name": "エレン・イェーガー",
+        "person_name": "梶裕貴"
+      }
+    ],
+    "streaming_links": [
+      {
+        "service_name": "Sample Video",
+        "plan_type": "UNLIMITED",
+        "url": "https://example.invalid/titan"
+      }
+    ]
+  },
+  {
+    "id": "your-name",
+    "title_ja": "君の名は。",
+    "season_year": 2016,
+    "media_type": "MOVIE",
+    "studio": "コミックス・ウェーブ・フィルム",
+    "vote_count": 45,
+    "score_sum": 225.0,
+    "relations": [],
+    "themes": [
+      {
+        "theme_type": "ED",
+        "title": "なんでもないや",
+        "artist": "RADWIMPS"
+      }
+    ],
+    "credits": [
+      {
+        "role_type": "CAST",
+        "character_name": "立花瀧",
+        "person_name": "神木隆之介"
+      }
+    ],
+    "streaming_links": [
+      {
+        "service_name": "Sample Video",
+        "plan_type": "RENTAL",
+        "url": "https://example.invalid/your-name"
+      }
+    ]
+  },
+  {
+    "id": "kimetsu",
+    "title_ja": "鬼滅の刃 竈門炭治郎 立志編",
+    "season_year": 2019,
+    "media_type": "TV",
+    "studio": "ufotable",
+    "vote_count": 50,
+    "score_sum": 150.0,
+    "relations": [
+      {
+        "to_work_id": "train",
+        "relation_type": "MOVIE"
+      }
+    ],
+    "themes": [
+      {
+        "theme_type": "OP",
+        "title": "紅蓮華",
+        "artist": "LiSA"
+      },
+      {
+        "theme_type": "ED",
+        "title": "from the edge",
+        "artist": "FictionJunction feat. LiSA"
+      }
+    ],
+    "credits": [
+      {
+        "role_type": "CAST",
+        "character_name": "竈門炭治郎",
+        "person_name": "花江夏樹"
+      }
+    ],
+    "streaming_links": [
+      {
+        "service_name": "Sample Video",
+        "plan_type": "UNLIMITED",
+        "url": "https://example.invalid/kimetsu"
+      }
+    ]
+  },
+  {
+    "id": "train",
+    "title_ja": "劇場版「鬼滅の刃」無限列車編",
+    "season_year": 2020,
+    "media_type": "MOVIE",
+    "studio": "ufotable",
+    "vote_count": 55,
+    "score_sum": 192.5,
+    "relations": [
+      {
+        "to_work_id": "kimetsu",
+        "relation_type": "PREQUEL"
+      }
+    ],
+    "themes": [
+      {
+        "theme_type": "ED",
+        "title": "炎",
+        "artist": "LiSA"
+      }
+    ],
+    "credits": [
+      {
+        "role_type": "CAST",
+        "character_name": "竈門炭治郎",
+        "person_name": "花江夏樹"
+      }
+    ],
+    "streaming_links": [
+      {
+        "service_name": "Sample Video",
+        "plan_type": "RENTAL",
+        "url": "https://example.invalid/train"
+      }
+    ]
+  },
+  {
+    "id": "jujutsu",
+    "title_ja": "呪術廻戦",
+    "season_year": 2020,
+    "media_type": "TV",
+    "studio": "MAPPA",
+    "vote_count": 60,
+    "score_sum": 240.0,
+    "relations": [],
+    "themes": [
+      {
+        "theme_type": "OP",
+        "title": "廻廻奇譚",
+        "artist": "Eve"
+      },
+      {
+        "theme_type": "ED",
+        "title": "LOST IN PARADISE feat. AKLO",
+        "artist": "ALI"
+      }
+    ],
+    "credits": [
+      {
+        "role_type": "CAST",
+        "character_name": "虎杖悠仁",
+        "person_name": "榎木淳弥"
+      }
+    ],
+    "streaming_links": [
+      {
+        "service_name": "Sample Video",
+        "plan_type": "UNLIMITED",
+        "url": "https://example.invalid/jujutsu"
+      }
+    ]
+  },
+  {
+    "id": "spy",
+    "title_ja": "SPY×FAMILY",
+    "season_year": 2022,
+    "media_type": "TV",
+    "studio": "WIT STUDIO × CloverWorks",
+    "vote_count": 65,
+    "score_sum": 292.5,
+    "relations": [],
+    "themes": [
+      {
+        "theme_type": "OP",
+        "title": "ミックスナッツ",
+        "artist": "Official髭男dism"
+      },
+      {
+        "theme_type": "ED",
+        "title": "喜劇",
+        "artist": "星野源"
+      }
+    ],
+    "credits": [
+      {
+        "role_type": "CAST",
+        "character_name": "アーニャ・フォージャー",
+        "person_name": "種﨑敦美"
+      }
+    ],
+    "streaming_links": [
+      {
+        "service_name": "Sample Video",
+        "plan_type": "UNLIMITED",
+        "url": "https://example.invalid/spy"
+      }
+    ]
+  },
+  {
+    "id": "frieren",
+    "title_ja": "葬送のフリーレン",
+    "season_year": 2023,
+    "media_type": "TV",
+    "studio": "マッドハウス",
+    "vote_count": 70,
+    "score_sum": 350.0,
+    "relations": [],
+    "themes": [
+      {
+        "theme_type": "OP",
+        "title": "勇者",
+        "artist": "YOASOBI"
+      },
+      {
+        "theme_type": "ED",
+        "title": "Anytime Anywhere",
+        "artist": "milet"
+      }
+    ],
+    "credits": [
+      {
+        "role_type": "CAST",
+        "character_name": "フリーレン",
+        "person_name": "種﨑敦美"
+      }
+    ],
+    "streaming_links": [
+      {
+        "service_name": "Sample Video",
+        "plan_type": "UNLIMITED",
+        "url": "https://example.invalid/frieren"
+      }
+    ]
+  }
+]
