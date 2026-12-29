@@ -6,7 +6,7 @@ import { client } from '../scripts/http.ts'
 import api from '../scripts/fixtures/api.json'
 import sample from '../scripts/fixtures/sample-works.json'
 import { discover, normalize, wikipedia } from '../scripts/fetch-wikidata.ts'
-import { applyMedia, enrichAnilist } from '../scripts/enrich-anilist.ts'
+import { applyMedia, batchAnilist } from '../scripts/enrich-anilist.ts'
 import { enrichTmdb } from '../scripts/enrich-tmdb.ts'
 import { parseThemes } from '../scripts/enrich-jikan.ts'
 import { bucket, build } from '../scripts/build-static-json.ts'
@@ -35,7 +35,7 @@ it('limits discovery, resolves Wikipedia redirects and enriches only from JSON r
   const works = await discover(2016,2026,1)
   expect(works).toHaveLength(1)
   await wikipedia(works)
-  await enrichAnilist(works)
+  await batchAnilist(works)
   const work = works[0]
   expect(work).toMatchObject({wikipedia_title:'テスト作品 (アニメ)', synopsis:'概要',
     poster_url:api.media.coverImage.large, genres:['Drama']})
@@ -66,7 +66,7 @@ it('skips fresh entries and preserves votes when metadata changes', () => {
   expect(changes([old],[work],Date.now())).toEqual([])
   expect(changes([old],[{...work,episodes:12}],Date.now())[0]).toMatchObject({episodes:12,vote_count:5})
   expect(() => options({START_YEAR:'2026', END_YEAR:'2016'})).toThrow()
-  expect(() => options({LIMIT:'-1'})).toThrow()
+  expect(() => options({ENRICH_LIMIT:'-1'})).toThrow()
 })
 
 it('groups full details, resolves links, caps rankings and removes obsolete buckets', () => {
@@ -98,8 +98,8 @@ it('retries 429 and continues image lookup after a missing Jikan entry', async (
   const mock = vi.fn()
     .mockResolvedValueOnce(new Response(null, {status:429, headers:{'Retry-After':'1'}}))
     .mockResolvedValueOnce(Response.json(api.themes))
-    .mockResolvedValueOnce(new Response(null, {status:404}))
     .mockResolvedValueOnce(Response.json(api.images))
+    .mockResolvedValueOnce(new Response(null, {status:404}))
   vi.stubGlobal('fetch', mock)
   vi.stubEnv('TMDB_ACCESS_TOKEN', 'fixture')
   const request = client(1000)

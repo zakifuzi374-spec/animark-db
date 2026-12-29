@@ -29,5 +29,7 @@ export interface Work {
   relations: {relation_type: string; to_work_id?: string; anilist_id?: number; title?: string; format?: string}[]
   credits: {role_type: string; character_name?: string; person_name: string}[]
   streaming_links: {service_name:string; url:string}[]
+  attempted_at?: string
+  official_url?: string
   synced_at?: string
 }
