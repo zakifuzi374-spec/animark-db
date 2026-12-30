@@ -22,6 +22,7 @@ export function build(works: Work[], root = 'public/data') {
       id: w.id, title_ja: w.title_ja, title_kana: w.title_kana ?? null, title_en: w.title_en,
       media_type: w.media_type, year: w.season_year, cour: w.season_cour ?? null,
       studio: w.studio ?? null, source_type: w.source_type, genres: w.genres ?? [], poster_url: w.poster_url ?? null,
+      poster_logo: w.poster_source === 'MAL' || w.poster_source === 'JIKAN' || w.poster_source === 'TMDB',
       score: w.vote_count ? w.score_sum / w.vote_count : 0, votes: w.vote_count,
       bayesian_score: bayesianScore(w.score_sum, w.vote_count, mean), bucket: key,
       themes_search_text: w.themes.map(t => [t.title,t.artist].filter(Boolean).join(' ')).join(' '),

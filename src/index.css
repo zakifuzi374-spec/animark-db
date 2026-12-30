@@ -1062,8 +1062,14 @@ main > .segments button {
 .dots button[aria-pressed='true']:after {
   width: 16px;
 }
+.posters:has(.card[data-logo='1']) {
+  gap: 12px 10px;
+}
+.card[data-logo='1'] .poster {
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+}
 .shelf {
-  margin-bottom: 26px;
+  margin-bottom: 22px;
 }
 .heading {
   margin: 6px 0 10px;

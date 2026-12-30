@@ -52,10 +52,13 @@ export function Card({
   work: Item
   position?: number
 }) {
+  const hasLogo = !!w.poster_url && !!w.poster_logo
+  const showCaption = !hasLogo || !!hint || w.votes > 0
   return (
-    <article className="card">
+    <article className="card" data-logo={hasLogo ? '1' : undefined}>
       <a
-        aria-label={position ? position + '位 ' + w.title_ja : undefined}
+        aria-label={position ? position + '位 ' + w.title_ja : w.title_ja}
+        title={w.title_ja}
         href={'/works/' + encodeURIComponent(w.id)}
       >
         <div className="cover">
@@ -66,11 +69,13 @@ export function Card({
             </b>
           )}
         </div>
-        <div className="caption">
-          <h3>{w.title_ja}</h3>
-          {hint && <small className="hint">{hint}</small>}
-          <Score work={w} />
-        </div>
+        {showCaption && (
+          <div className="caption">
+            {!hasLogo && <h3>{w.title_ja}</h3>}
+            {hint && <small className="hint">{hint}</small>}
+            <Score work={w} />
+          </div>
+        )}
       </a>
     </article>
   )

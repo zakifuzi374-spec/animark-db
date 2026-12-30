@@ -32,7 +32,12 @@ export function applyMedia(work: Work, media: Media) {
   if (media.source) work.source_type = media.source
   work.synopsis = media.description?.replace(/<[^>]*>/g, '').trim()
   const cover = media.coverImage?.extraLarge || media.coverImage?.large
-  if (cover && work.poster_source !== 'TMDB') {
+  if (
+    cover &&
+    work.poster_source !== 'TMDB' &&
+    work.poster_source !== 'MAL' &&
+    work.poster_source !== 'JIKAN'
+  ) {
     work.poster_url = cover
     work.poster_source = 'ANILIST'
   }
