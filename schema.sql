@@ -158,6 +158,13 @@ CREATE TABLE IF NOT EXISTS follows (
 
 CREATE INDEX IF NOT EXISTS idx_follows_followee ON follows(followee_id);
 
+-- 8e. 視聴プラットフォーム設定
+CREATE TABLE IF NOT EXISTS user_platforms (
+  user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+  platforms TEXT NOT NULL DEFAULT '[]',
+  updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
 -- 9. ユーザーの視聴管理・評価・レビュー（Clip! / Mark! / ★5.0満点）
 CREATE TABLE IF NOT EXISTS user_entries (
   user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,

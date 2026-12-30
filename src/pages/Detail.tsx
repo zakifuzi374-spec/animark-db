@@ -3,6 +3,7 @@ import type { Work } from '../../scripts/work'
 import { japaneseDate, period, label, load, type Item } from '../lib/catalog'
 import { statuses } from '../lib/record'
 import { api, useEntry } from '../lib/entries'
+import { getPlatform, platformWatchUrl } from '../lib/platforms'
 import { Artwork, Poster, Score } from '../components/Card'
 
 export function Review({
@@ -225,10 +226,31 @@ export function Detail({ works, work: w }: { works: Item[]; work: Item }) {
         !(!account?.user && entry.body)))
   const studio = '/explore?studio=' + encodeURIComponent(w.studio ?? '')
   const season = '/explore?year=' + w.year + (w.cour ? '&cour=' + w.cour : '')
+  const selectedPlatforms = (account?.platforms ?? [])
+    .map((id) => getPlatform(id))
+    .filter((p): p is NonNullable<typeof p> => !!p)
+  const primaryPlatform = selectedPlatforms[0]
+  const primaryUrl = primaryPlatform
+    ? platformWatchUrl(primaryPlatform.id, w.title_ja, streams)
+    : ''
   return (
     <div className="detail">
       <div className="hero">
         <Artwork work={w} />
+        {primaryPlatform && (
+          <a
+            className="hero-watch-layer"
+            href={primaryUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label={`${w.title_ja} を ${primaryPlatform.name} で見る`}
+          >
+            <span className="hero-watch-pill">
+              <span className="plat-dot" style={{ background: primaryPlatform.color }} />
+              ▶ {primaryPlatform.shortName} で見る ↗
+            </span>
+          </a>
+        )}
         <button
           className="back"
           aria-label="戻る"
@@ -261,6 +283,31 @@ export function Detail({ works, work: w }: { works: Item[]; work: Item }) {
             >
               ✓ 視聴済
             </button>
+          </div>
+          <div className="watch-links" aria-label="配信プラットフォーム">
+            {selectedPlatforms.length > 0 ? (
+              <>
+                {selectedPlatforms.map((plat) => (
+                  <a
+                    key={plat.id}
+                    className="watch-pill"
+                    href={platformWatchUrl(plat.id, w.title_ja, streams)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    <span className="plat-dot" style={{ background: plat.color }} />
+                    {plat.name} ↗
+                  </a>
+                ))}
+                <a className="watch-edit" href="/me#platforms">
+                  設定
+                </a>
+              </>
+            ) : (
+              <a className="watch-setup" href="/me#platforms">
+                ▶ 視聴プラットフォームを設定（Prime Video / Netflix 等）›
+              </a>
+            )}
           </div>
           {state.error && <small role="alert">保存できませんでした</small>}
         </div>

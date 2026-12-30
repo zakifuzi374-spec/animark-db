@@ -3,6 +3,7 @@ import { handle } from 'hono/cloudflare-pages'
 import { getCookie, setCookie, deleteCookie } from 'hono/cookie'
 import { bodyLimit } from 'hono/body-limit'
 import { avatarColors, statuses, type Entry } from '../../src/lib/record'
+import { sanitizePlatforms, type PlatformId } from '../../src/lib/platforms'
 import type { Item } from '../../src/lib/catalog'
 import { rankingUpdate } from '../../src/lib/ranking'
 
@@ -104,23 +105,41 @@ async function ensureTables(db: D1Database) {
       )`,
     ),
     db.prepare(`CREATE INDEX IF NOT EXISTS idx_follows_followee ON follows(followee_id)`),
+    db.prepare(
+      `CREATE TABLE IF NOT EXISTS user_platforms (
+        user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+        platforms TEXT NOT NULL DEFAULT '[]',
+        updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+      )`,
+    ),
   ])
   booted.add(db)
+}
+
+function parsePlatforms(raw?: string | null): PlatformId[] {
+  if (!raw) return []
+  try {
+    return sanitizePlatforms(JSON.parse(raw))
+  } catch {
+    return []
+  }
 }
 
 async function sessionUser(c: C) {
   const token = getCookie(c, sid)
   if (!token) return null
   await ensureTables(c.env.DB)
-  return await c.env.DB.prepare(
+  const row = await c.env.DB.prepare(
     `SELECT u.id, u.display_name AS name, u.handle, u.provider,
       coalesce(p.bio, '') AS bio,
       coalesce(p.avatar_color, '#E50914') AS color,
+      coalesce(up.platforms, '[]') AS platforms_json,
       (SELECT count(*) FROM follows WHERE followee_id = u.id) AS followers,
       (SELECT count(*) FROM follows WHERE follower_id = u.id) AS following
     FROM sessions s
     JOIN users u ON u.id = s.user_id
     LEFT JOIN user_profiles p ON p.user_id = u.id
+    LEFT JOIN user_platforms up ON up.user_id = u.id
     WHERE s.token_hash = ? AND s.expires_at > datetime('now')`,
   )
     .bind(await digest(token))
@@ -131,9 +150,22 @@ async function sessionUser(c: C) {
       provider: string
       bio: string
       color: string
+      platforms_json: string
       followers: number
       following: number
     }>()
+  if (!row) return null
+  return {
+    id: row.id,
+    name: row.name,
+    handle: row.handle,
+    provider: row.provider,
+    bio: row.bio,
+    color: row.color,
+    platforms: parsePlatforms(row.platforms_json),
+    followers: row.followers,
+    following: row.following,
+  }
 }
 
 const limits = new Map<string, number>()
@@ -237,7 +269,16 @@ app.post('/auth/register', async (c) => {
   }
   setCookie(c, sid, token, { ...cookie, maxAge: 2592000 })
   return c.json(
-    { name, handle, provider: 'password', bio: '', color, followers: 0, following: 0 },
+    {
+      name,
+      handle,
+      provider: 'password',
+      bio: '',
+      color,
+      platforms: [],
+      followers: 0,
+      following: 0,
+    },
     201,
   )
 })
@@ -513,6 +554,8 @@ app.patch('/me', async (c) => {
         ? data.color
         : ''
       : current.color
+  const nextPlatforms =
+    data.platforms !== undefined ? sanitizePlatforms(data.platforms) : undefined
   if (!nextName || nextName.length > 40)
     return c.json({ error: '表示名は1〜40文字で入力してください' }, 400)
   if (!HANDLE_RE.test(nextHandle))
@@ -526,7 +569,7 @@ app.patch('/me', async (c) => {
       .first()
     if (taken) return c.json({ error: 'このIDはすでに使われています' }, 409)
   }
-  await db.batch([
+  const stmts = [
     db
       .prepare('UPDATE users SET display_name=?, handle=? WHERE id=?')
       .bind(nextName, nextHandle, uid),
@@ -536,7 +579,18 @@ app.patch('/me', async (c) => {
          ON CONFLICT(user_id) DO UPDATE SET bio=excluded.bio, avatar_color=excluded.avatar_color, updated_at=datetime('now')`,
       )
       .bind(uid, nextBio, nextColor),
-  ])
+  ]
+  if (nextPlatforms !== undefined) {
+    stmts.push(
+      db
+        .prepare(
+          `INSERT INTO user_platforms(user_id,platforms,updated_at) VALUES(?,?,datetime('now'))
+           ON CONFLICT(user_id) DO UPDATE SET platforms=excluded.platforms, updated_at=datetime('now')`,
+        )
+        .bind(uid, JSON.stringify(nextPlatforms)),
+    )
+  }
+  await db.batch(stmts)
   const updated = await sessionUser(c)
   return c.json(updated)
 })
