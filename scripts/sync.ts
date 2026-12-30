@@ -93,8 +93,9 @@ export function catalog(previous:Work[], incoming:Work[], first:number, last:num
 }
 
 export function batchFor(works:Work[],limit:number) {
-  return works.filter(w => !w.poster_url || !w.synced_at)
-    .sort((a,b) => (a.attempted_at ?? '').localeCompare(b.attempted_at ?? '') ||
+  return works.filter(w => !w.poster_url || !w.synced_at || (w.mal_id && w.poster_source === 'ANILIST'))
+    .sort((a,b) => Number(!!b.mal_id && b.poster_source === 'ANILIST') - Number(!!a.mal_id && a.poster_source === 'ANILIST') ||
+      (a.attempted_at ?? '').localeCompare(b.attempted_at ?? '') ||
       b.season_year-a.season_year || (b.start_date ?? '').localeCompare(a.start_date ?? ''))
     .slice(0,limit)
 }

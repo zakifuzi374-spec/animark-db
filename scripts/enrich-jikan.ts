@@ -26,7 +26,7 @@ export function createJikanEnricher(includeImages = false) {
     if (!work.mal_id) return true
     if (skip) return false
     try {
-      if (includeImages && !work.poster_url) {
+      if (includeImages && (!work.poster_url || work.poster_source === 'ANILIST')) {
         type Image = {large_image_url?:string; image_url?:string}
         type Full = {images?:{jpg?:Image}; theme?:Parameters<typeof parseThemes>[0]}
         const {data} = await request<{data:Full}>('https://api.jikan.moe/v4/anime/' + work.mal_id + '/full')
