@@ -10,7 +10,7 @@ import type { Work } from '../scripts/work'
 import sample from '../scripts/fixtures/sample-works.json'
 import { Catalog } from '../src/pages/Catalog'
 import { Detail, Review, hasJapaneseSynopsis } from '../src/pages/Detail'
-import { Poster } from '../src/components/Card'
+import { Card, Poster } from '../src/components/Card'
 import { label, period, current, normalize, searchable } from '../src/lib/catalog'
 
 const dir = mkdtempSync(join(tmpdir(), 'animark-ui-'))
@@ -153,4 +153,17 @@ it('カルーセルに掲載した作品は今期の棚から除外する', () =
   const season = shelf.split('</section>')[0]
   expect(season.match(/class="card"/g)).toHaveLength(5)
   for (const [, url] of featured) expect(season).not.toContain(url)
+})
+
+it('タイトルロゴ入りKVがあるカードは下の題名を省きアクセシビリティ名だけ残す', () => {
+  const withLogo = render(
+    <Card work={{ ...first, poster_url: '/ja-logo.jpg', poster_logo: true, votes: 0 }} />,
+  )
+  expect(withLogo).toContain('aria-label="' + first.title_ja + '"')
+  expect(withLogo).not.toContain('<h3>')
+  expect(withLogo).not.toContain('class="caption"')
+  const withoutLogo = render(
+    <Card work={{ ...first, poster_url: '/clean.jpg', poster_logo: false, votes: 0 }} />,
+  )
+  expect(withoutLogo).toContain('<h3>' + first.title_ja + '</h3>')
 })
