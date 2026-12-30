@@ -22,7 +22,7 @@ it('ホームはすべてを初期表示し4つの目的を切替', () => {
   expect(html).toContain('aria-pressed="true">すべて')
   expect(html).not.toContain('PICK UP')
   expect(html).toContain('注目の今期アニメ')
-  expect(html.replace(/<[^>]+>/g, '')).toContain('歴代人気・注目ランキング TOP 10')
+  expect(html).toContain('ランキング TOP 10')
   expect(html).toContain('data-rank="1"')
   expect(
     html.match(/class="card"[^]*?<\/article>/g)?.every((card) => !card.includes('<button')),
@@ -39,7 +39,7 @@ it('画像なしなら年とタイトル入りのポスターを描画', () => {
 })
 it('検索対象と絞り込みを確認', () => {
   const html = render(<Catalog works={works} explore />)
-  for (const text of ['ジャンル', '放送年', '制作会社', '原作区分', 'クール', '並び替え', '種別'])
+  for (const text of ['ジャンル', '放送年', '制作会社', '原作区分', '季節', '並び替え', '種別'])
     expect(html).toContain(text)
   for (const text of [
     'フリーレン',
@@ -95,7 +95,6 @@ it('未投票のホームでも画像付き作品を優先して10作品を紹�
   const top = ranking(rows)
   const html = render(<Catalog works={rows} explore={false} />)
   expect(html).not.toContain('data-rank=')
-  expect(html).toContain('まだ投票がないため、注目作品を紹介しています。')
   expect(top).toHaveLength(10)
   expect(top[0].poster_url).toBe('/picture.jpg')
   expect(top.every((w) => !w.votes)).toBe(true)

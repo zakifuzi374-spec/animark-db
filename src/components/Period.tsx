@@ -71,9 +71,7 @@ export function Period({ filters, update }: { filters: Filters; update: (f: Filt
           </button>
         ))}
       </div>
-      <h3>
-        季節<span className="trim-text">・クール</span>
-      </h3>
+      <h3>季節</h3>
       <Segments
         name="季節"
         values={['', 'WINTER', 'SPRING', 'SUMMER', 'AUTUMN']}

@@ -174,21 +174,21 @@ header nav svg {
 }
 .bottom {
   position: fixed;
-  inset: auto 9% calc(12px + env(safe-area-inset-bottom));
-  border-radius: 32px;
+  inset: auto 20% calc(14px + env(safe-area-inset-bottom));
+  border-radius: 99px;
   border: 1px solid var(--line);
   box-shadow: 0 10px 36px #0009;
   z-index: 6;
-  padding: 6px 8px;
+  padding: 11px 14px;
   color: var(--muted);
 }
 .bottom a {
   flex: 1;
   display: grid;
-  justify-items: center;
-  font-size: 10.5px;
-  font-weight: 600;
-  gap: 2px;
+  place-items: center;
+}
+.bottom a span {
+  display: none;
 }
 .bottom [aria-current] svg {
   filter: drop-shadow(0 0 8px #e5091477);
@@ -979,6 +979,9 @@ main > .segments button {
 }
 .home-filter {
   margin-left: auto;
+  width: 32px;
+  padding: 0;
+  justify-content: center;
 }
 .spotlight .rail {
   scroll-snap-type: x mandatory;
@@ -1021,6 +1024,7 @@ main > .segments button {
 .slide h1 {
   font-size: 18px;
   line-height: 1.3;
+  margin-bottom: 10px;
   display: -webkit-box;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
@@ -1243,20 +1247,36 @@ button[aria-pressed='true']:not(
 .slide:nth-child(3) .poster:has(strong) {
   filter: hue-rotate(290deg);
 }
-
-/* 文字引き算レビュー用：不要と判断したテキストを一時的に黄色(#FFD60A)で可視化 */
-.trim-text,
-.trim-text small,
-.card .caption small,
-.shelf .rail .card .caption h3,
-.slide p,
-.home-filter span,
-.shelf .heading button,
-.shelf .note,
-.feed-preview > article,
-.bottom a span,
-.sheet .chips button span[aria-hidden],
-footer,
-footer a {
-  color: #ffd60a !important;
+.detail-genres {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--line);
+}
+.detail-genres a {
+  padding: 6px 14px;
+  border-radius: 99px;
+  background: var(--surface);
+  font-size: 13px;
+  color: #e2e8f0;
+}
+footer {
+  padding: 20px var(--pad) 96px;
+}
+.credit summary {
+  margin: 0;
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--muted);
+  opacity: 0.45;
+  list-style: none;
+}
+.credit summary::-webkit-details-marker {
+  display: none;
+}
+.credit p {
+  margin-top: 8px;
+  font-size: 11px;
+  line-height: 1.8;
 }

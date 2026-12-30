@@ -322,35 +322,21 @@ export function Detail({ works, work: w }: { works: Item[]; work: Item }) {
             )}
             {tab === '作品情報' && (
               <section>
+                {w.genres.length > 0 && (
+                  <div className="detail-genres">
+                    {w.genres.map((g) => (
+                      <a key={g} href={'/explore?genre=' + encodeURIComponent(g)}>
+                        {label(g)}
+                      </a>
+                    ))}
+                  </div>
+                )}
                 <div className="props">
-                  {w.genres.map((g) => (
-                    <a
-                      className="prop-genre"
-                      key={g}
-                      href={'/explore?genre=' + encodeURIComponent(g)}
-                    >
-                      <small className="trim-text">ジャンル</small>
-                      {label(g)} ▸
-                    </a>
-                  ))}
-
-                  {w.studio && (
-                    <a className="prop-dup trim-text" href={studio}>
-                      <small>制作会社</small>
-                      {w.studio} ▸
-                    </a>
-                  )}
                   <a href={season}>
                     <small>放送・公開</small>
                     {d.start_date ? japaneseDate(d.start_date) : period(w)}
                     {d.end_date && ' 〜 ' + japaneseDate(d.end_date)} ▸
                   </a>
-                  {w.media_type && (
-                    <a className="prop-dup trim-text" href={'/explore?type=' + w.media_type}>
-                      <small>種別</small>
-                      {label(w.media_type)} ▸
-                    </a>
-                  )}
                   {d.source_type && (
                     <a href={'/explore?source=' + d.source_type}>
                       <small>原作</small>
@@ -366,7 +352,6 @@ export function Detail({ works, work: w }: { works: Item[]; work: Item }) {
                     ))}
                   </>
                 )}
-                <small className="trim-text">画像提供元 AniList / TMDB</small>
               </section>
             )}
             {tab === 'キャスト' && (

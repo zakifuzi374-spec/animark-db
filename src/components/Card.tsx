@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { period, label, type Item } from '../lib/catalog'
+import type { Item } from '../lib/catalog'
 
 export function Poster({ work: w }: { work: Item }) {
   const [failed, setFailed] = useState(false)
@@ -47,15 +47,17 @@ export function Card({
   work: w,
   position,
   hint,
+  posterOnly = false,
 }: {
   hint?: string
   work: Item
   position?: number
+  posterOnly?: boolean
 }) {
   return (
     <article className="card">
       <a
-        aria-label={position ? position + '位 ' + w.title_ja : undefined}
+        aria-label={position ? position + '位 ' + w.title_ja : posterOnly ? w.title_ja : undefined}
         href={'/works/' + encodeURIComponent(w.id)}
       >
         <div className="cover">
@@ -66,14 +68,13 @@ export function Card({
             </b>
           )}
         </div>
-        <div className="caption">
-          <h3>{w.title_ja}</h3>
-          <small>
-            {period(w)} ・ {w.studio || label(w.media_type)}
-          </small>
-          {hint && <small className="hint">{hint}</small>}
-          <Score work={w} />
-        </div>
+        {!posterOnly && (
+          <div className="caption">
+            <h3>{w.title_ja}</h3>
+            {hint && <small className="hint">{hint}</small>}
+            <Score work={w} />
+          </div>
+        )}
       </a>
     </article>
   )
