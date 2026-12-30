@@ -30,10 +30,10 @@ export function ranking(works: Item[]) {
   return [...new Set([...voted, ...featured, ...picks])].slice(0, 10)
 }
 
-function Slide({ work: w }: { work: Item }) {
+function Slide({ work: w, active }: { work: Item; active: boolean }) {
   const state = useEntry(w.id)
   return (
-    <article className="slide">
+    <article className="slide" data-active={active || undefined}>
       <a href={'/works/' + encodeURIComponent(w.id)}>
         <Poster work={w} />
         <h1>{w.title_ja}</h1>
@@ -66,8 +66,8 @@ function Feature({ items }: { items: Item[] }) {
           if (step) set(Math.round(r.scrollLeft / step))
         }}
       >
-        {items.map((w) => (
-          <Slide key={w.id} work={w} />
+        {items.map((w, i) => (
+          <Slide key={w.id} work={w} active={i === index} />
         ))}
       </div>
       <div className="dots">
@@ -106,7 +106,7 @@ export function Home({
   filterButton?: ReactNode
 }) {
   const account = useContext(Account)
-  const { items, picks, features, top, season } = useMemo(() => {
+  const { items, picks, features, top, season, shelves } = useMemo(() => {
     const picks = [...works]
       .sort(newest)
       .sort((a, b) => Number(!!b.poster_url) - Number(!!a.poster_url))
@@ -127,12 +127,40 @@ export function Home({
     ]
       .filter((w) => w !== reserved)
       .slice(0, 3)
+    const top = ranking(picks)
+    const shown = new Set([...features, ...season.slice(0, 18), ...top].map((w) => w.id))
+    const withPoster = picks.filter((w) => w.poster_url)
+    const take = (pred: (w: Item) => boolean, preferFresh = true) => {
+      const matched = withPoster.filter(pred)
+      const fresh = preferFresh ? matched.filter((w) => !shown.has(w.id)) : matched
+      const list = (fresh.length >= 8 ? fresh : matched).slice(0, 18)
+      for (const w of list) shown.add(w.id)
+      return list
+    }
+    const shelves = [
+      { title: '最近の名作・話題作', list: take((w) => w.year >= 2023 && w.year <= 2025) },
+      {
+        title: 'バトル・ファンタジー',
+        list: take((w) =>
+          w.genres.some((g) => g === 'Action' || g === 'Fantasy' || g === 'Adventure'),
+        ),
+      },
+      {
+        title: '日常・コメディ・恋愛',
+        list: take((w) =>
+          w.genres.some((g) => g === 'Slice of Life' || g === 'Comedy' || g === 'Romance'),
+        ),
+      },
+      { title: '2000〜2010年代の名作', list: take((w) => w.year >= 2000 && w.year <= 2019) },
+      { title: '劇場版アニメ', list: take((w) => w.media_type === 'MOVIE', false) },
+    ].filter((s) => s.list.length > 0)
     return {
       items: new Map(works.map((w) => [w.id, w])),
       picks,
       features,
-      top: ranking(picks),
+      top,
       season,
+      shelves,
     }
   }, [works])
   const mine = account?.rows
@@ -159,72 +187,86 @@ export function Home({
         <Segments name="ホーム" values={tabs} value={view} choose={(view) => change({ view })} />
         {filterButton}
       </div>
-      {view === tabs[0] ? (
-        <>
-          <Feature items={features} />
-          {!!mine?.length && (
+      <div key={view} className="view-stage">
+        {view === tabs[0] ? (
+          <>
+            <Feature items={features} />
+            {!!mine?.length && (
+              <section className="shelf">
+                <div className="heading">
+                  <h2>あなたの視聴中・見たい</h2>
+                </div>
+                <div className="rail">
+                  {mine.slice(0, 12).map((w) => (
+                    <Card key={w.id} work={w} />
+                  ))}
+                </div>
+              </section>
+            )}
+
             <section className="shelf">
               <div className="heading">
-                <h2>あなたの視聴中・見たい</h2>
+                <h2>注目の今期アニメ</h2>
               </div>
               <div className="rail">
-                {mine.slice(0, 12).map((w) => (
-                  <Card key={w.id} work={w} posterOnly />
+                {season
+                  .filter((w) => !features.includes(w))
+                  .slice(0, 18)
+                  .map((w) => (
+                    <Card key={w.id} work={w} />
+                  ))}
+              </div>
+            </section>
+            <section className="shelf">
+              <div className="heading">
+                <h2>ランキング TOP 10</h2>
+              </div>
+              <div className="rail">
+                {top.map((w, i) => (
+                  <Card key={w.id} work={w} position={w.votes ? i + 1 : undefined} />
                 ))}
               </div>
             </section>
-          )}
-
-          <section className="shelf">
-            <div className="heading">
-              <h2>注目の今期アニメ</h2>
-            </div>
-            <div className="rail">
-              {season
-                .filter((w) => !features.includes(w))
-                .slice(0, 18)
-                .map((w) => (
-                  <Card key={w.id} work={w} posterOnly />
-                ))}
-            </div>
-          </section>
-          <section className="shelf">
-            <div className="heading">
-              <h2>ランキング TOP 10</h2>
-            </div>
-            <div className="rail">
-              {top.map((w, i) => (
-                <Card key={w.id} work={w} position={w.votes ? i + 1 : undefined} posterOnly />
+            {shelves.map((s) => (
+              <section className="shelf" key={s.title}>
+                <div className="heading">
+                  <h2>{s.title}</h2>
+                </div>
+                <div className="rail">
+                  {s.list.map((w) => (
+                    <Card key={w.id} work={w} />
+                  ))}
+                </div>
+              </section>
+            ))}
+            <Feed items={items} preview />
+          </>
+        ) : view === tabs[3] ? (
+          <Feed items={items} />
+        ) : (
+          <>
+            {view === tabs[2] && (
+              <>
+                <Period filters={filters} update={change} />
+                <p className="result-count" role="status">
+                  {rows.length.toLocaleString('ja-JP')}件
+                </p>
+              </>
+            )}
+            {!rows.length && <p>該当する作品がありません。</p>}
+            <div className="posters home-grid">
+              {rows.slice(0, limit).map((w) => (
+                <Card key={w.id} work={w} />
               ))}
             </div>
-          </section>
-          <Feed items={items} preview />
-        </>
-      ) : view === tabs[3] ? (
-        <Feed items={items} />
-      ) : (
-        <>
-          {view === tabs[2] && (
-            <>
-              <Period filters={filters} update={change} />
-              <p className="result-count" role="status">
-                {rows.length.toLocaleString('ja-JP')}件
-              </p>
-            </>
-          )}
-          {!rows.length && <p>該当する作品がありません。</p>}
-          <div className="posters home-grid">
-            {rows.slice(0, limit).map((w) => (
-              <Card key={w.id} work={w} />
-            ))}
-          </div>
-          {rows.length > limit && (
-            <button className="primary load-more" onClick={() => more(limit + 40)}>
-              もっと見る
-            </button>
-          )}
-        </>
-      )}
+            {rows.length > limit && (
+              <button className="primary load-more" onClick={() => more(limit + 40)}>
+                もっと見る
+              </button>
+            )}
+          </>
+        )}
+      </div>
     </>
   )
 }

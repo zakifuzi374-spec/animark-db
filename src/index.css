@@ -1280,3 +1280,264 @@ footer {
   font-size: 11px;
   line-height: 1.8;
 }
+
+/* タイトル表示の最適化（2行までスッキリ表示） */
+.shelf .rail .card .caption {
+  margin-top: 7px;
+}
+.shelf .rail .card .caption h3 {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  white-space: normal;
+  font-size: clamp(12px, 3vw, 13.5px);
+  line-height: 1.35;
+  font-weight: 600;
+  color: #edf2f7;
+}
+
+/* Apple / Netflix 級マイクロインタラクション＆モーションシステム */
+:root {
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+@keyframes stage-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+@keyframes shelf-rise {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+@keyframes ken-burns {
+  from {
+    transform: scale(1);
+  }
+  to {
+    transform: scale(1.065);
+  }
+}
+@keyframes hero-settle {
+  from {
+    opacity: 0.7;
+    transform: scale(1.05);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+@keyframes tab-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+@keyframes dialog-pop {
+  from {
+    opacity: 0;
+    transform: translateY(18px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+@keyframes sheet-spring {
+  from {
+    opacity: 0;
+    transform: translateY(48px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+@keyframes backdrop-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.view-stage {
+  animation: stage-in 0.38s var(--ease-out) both;
+}
+.spotlight {
+  animation: shelf-rise 0.45s var(--ease-out) both;
+}
+.shelf {
+  animation: shelf-rise 0.52s var(--ease-out) both;
+}
+.shelf:nth-of-type(2) {
+  animation-delay: 60ms;
+}
+.shelf:nth-of-type(3) {
+  animation-delay: 120ms;
+}
+.shelf:nth-of-type(4) {
+  animation-delay: 180ms;
+}
+.shelf:nth-of-type(5) {
+  animation-delay: 240ms;
+}
+.shelf:nth-of-type(6) {
+  animation-delay: 300ms;
+}
+.shelf:nth-of-type(7) {
+  animation-delay: 360ms;
+}
+.shelf:nth-of-type(8) {
+  animation-delay: 420ms;
+}
+
+.slide .poster img {
+  transition: transform 0.8s var(--ease-out);
+  will-change: transform;
+}
+.slide[data-active] .poster img {
+  animation: ken-burns 14s ease-in-out infinite alternate;
+}
+.slide h1,
+.slide-actions {
+  transition:
+    transform 0.45s var(--ease-out),
+    opacity 0.4s var(--ease-out);
+}
+.slide:not([data-active]) h1,
+.slide:not([data-active]) .slide-actions {
+  opacity: 0.72;
+  transform: translateY(4px);
+}
+.dots button:after {
+  transition:
+    width 0.35s var(--ease-spring),
+    background 0.25s ease;
+}
+
+.card a {
+  display: block;
+  transition: transform 0.32s var(--ease-out);
+  will-change: transform;
+}
+.card .poster {
+  transition:
+    box-shadow 0.35s var(--ease-out),
+    transform 0.35s var(--ease-out);
+}
+.card .poster img {
+  transition: transform 0.55s var(--ease-out);
+}
+@media (hover: hover) {
+  .card a:hover {
+    transform: translateY(-4px);
+  }
+  .card a:hover .poster {
+    box-shadow:
+      0 14px 30px -10px rgba(0, 0, 0, 0.88),
+      0 0 0 1px rgba(255, 255, 255, 0.16);
+  }
+  .card a:hover img {
+    transform: scale(1.06);
+  }
+}
+.card a:active {
+  transform: scale(0.95);
+  transition-duration: 0.12s;
+}
+
+button,
+.primary,
+.detail-genres a,
+.home-filter {
+  transition:
+    transform 0.24s var(--ease-spring),
+    background-color 0.2s ease,
+    color 0.2s ease,
+    box-shadow 0.25s var(--ease-out),
+    border-color 0.2s ease;
+}
+button:active,
+.primary:active,
+.detail-genres a:active {
+  transform: scale(0.94);
+}
+@media (hover: hover) {
+  .primary:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 8px 20px -6px rgba(255, 255, 255, 0.28);
+  }
+  .detail-genres a:hover {
+    background: #232838;
+    color: #fff;
+    transform: translateY(-1px);
+  }
+}
+
+.bottom a svg {
+  transition:
+    transform 0.28s var(--ease-spring),
+    filter 0.25s ease,
+    color 0.2s ease;
+}
+.bottom a:active svg {
+  transform: scale(0.82);
+}
+.bottom [aria-current] svg {
+  transform: translateY(-1px) scale(1.08);
+  filter: drop-shadow(0 0 10px #e50914bb);
+}
+
+.detail .hero .art .poster img {
+  animation: hero-settle 0.75s var(--ease-out) both;
+}
+.detail .copy {
+  animation: stage-in 0.45s var(--ease-out) both;
+}
+.detail .tabs button {
+  transition:
+    color 0.2s ease,
+    border-color 0.28s var(--ease-out);
+}
+.tab-panel {
+  animation: tab-in 0.28s var(--ease-out) both;
+}
+
+dialog[open]:not(.sheet) {
+  animation: dialog-pop 0.28s var(--ease-out) both;
+}
+.sheet[open] {
+  animation: sheet-spring 0.34s var(--ease-out) both;
+}
+dialog[open]::backdrop {
+  animation: backdrop-fade 0.25s ease both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

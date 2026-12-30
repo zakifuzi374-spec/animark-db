@@ -274,6 +274,7 @@ export function Detail({ works, work: w }: { works: Item[]; work: Item }) {
         ))}
       </div>
       <div className="info">
+        <div key={tab} className="tab-panel">
         {failed ? (
           <p role="alert">詳細を読み込めませんでした。再読み込みしてください。</p>
         ) : empty ? (
@@ -418,6 +419,7 @@ export function Detail({ works, work: w }: { works: Item[]; work: Item }) {
             )}
           </>
         )}
+        </div>
       </div>
     </div>
   )
