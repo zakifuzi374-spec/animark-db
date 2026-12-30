@@ -1,6 +1,6 @@
 import { Logo } from './components/Logo'
 import { Account, useAccount } from './lib/entries'
-import { Login, MyPage } from './pages/Profile'
+import { Avatar, Login, MyPage } from './pages/Profile'
 import { createRoot } from 'react-dom/client'
 import { useState, useEffect } from 'react'
 import { rank, load, type Item } from './lib/catalog'
@@ -86,7 +86,21 @@ function App() {
         <header>
           <Logo />
           <nav>{links}</nav>
-          <div className="tools">{links.slice(1)}</div>
+          <div className="header-right">
+            <div className="tools">{links.slice(1, 2)}</div>
+            {account.user ? (
+              <a className="account-chip" href="/me" aria-label="マイページ">
+                <Avatar user={account.user} size="sm" />
+              </a>
+            ) : (
+              <button
+                className="login-pill"
+                onClick={() => account.dialog.current?.showModal()}
+              >
+                ログイン
+              </button>
+            )}
+          </div>
         </header>
       )}
       <Login />

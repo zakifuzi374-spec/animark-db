@@ -37,23 +37,23 @@ export function useAccount() {
   const [error, setError] = useState('')
   const dialog = useRef<HTMLDialogElement>(null)
   const busy = useRef(new Set<string>())
-  useEffect(() => {
-    async function init() {
-      const me = await api<{ user: typeof user; google: boolean }>('/me')
-      setUser(me.user ?? undefined)
-      setGoogle(me.google)
-      if (!me.user) setRows(localRows())
-      else {
-        try {
-          setRows(await api<Row[]>('/me/entries'))
-        } catch {
-          setError('記録を取得できません。再読み込みしてください。')
-          return
-        }
+  async function refresh() {
+    const me = await api<{ user: typeof user; google: boolean }>('/me')
+    setUser(me.user ?? undefined)
+    setGoogle(me.google)
+    if (!me.user) setRows(localRows())
+    else {
+      try {
+        setRows(await api<Row[]>('/me/entries'))
+      } catch {
+        setError('記録を取得できません。再読み込みしてください。')
+        return
       }
-      setReady(true)
     }
-    init().catch(() => {
+    setReady(true)
+  }
+  useEffect(() => {
+    refresh().catch(() => {
       setRows(localRows())
       setError('サーバーに接続できません。端末内の記録を表示しています。')
       setUser(undefined)
@@ -80,7 +80,7 @@ export function useAccount() {
       busy.current.delete(id)
     }
   }
-  return { rows, user, google, dialog, write, ready, error, setError }
+  return { rows, user, google, dialog, write, ready, error, setError, setUser, refresh }
 }
 export const Account = createContext<ReturnType<typeof useAccount> | null>(null)
 export function useEntry(id: string) {

@@ -149,6 +149,67 @@ it('D1 で参加・複数ユーザーの再評価・削除を検証する', asyn
       user: { provider: 'google' },
       google: true,
     })
+
+    // 本格アカウント登録・再ログイン・プロフィール編集・パスワード変更・フォロー
+    cookie = ''
+    const reg = await request('/auth/register', 'POST', {
+      displayName: 'きざ',
+      handle: '@Kiza_01',
+      password: 'secret-password',
+    })
+    expect(reg.status).toBe(201)
+    expect(await reg.json()).toMatchObject({ name: 'きざ', handle: 'kiza_01', provider: 'password' })
+    const kizaCookie = reg.headers.get('set-cookie')!.split(';')[0]
+    expect(
+      (
+        await request('/auth/register', 'POST', {
+          displayName: '別名',
+          handle: 'kiza_01',
+          password: 'another-password',
+        })
+      ).status,
+    ).toBe(409)
+    cookie = kizaCookie
+    await request('/auth/logout', 'POST')
+    cookie = ''
+    expect(
+      (await request('/auth/login', 'POST', { handle: 'kiza_01', password: 'wrong-password' }))
+        .status,
+    ).toBe(401)
+    const logged = await request('/auth/login', 'POST', {
+      handle: '@kiza_01',
+      password: 'secret-password',
+    })
+    expect(logged.status).toBe(200)
+    cookie = logged.headers.get('set-cookie')!.split(';')[0]
+    const patched = await request('/me', 'PATCH', {
+      displayName: 'きざ社長',
+      bio: 'アニメ好き',
+      color: '#2563EB',
+    })
+    expect(patched.status).toBe(200)
+    expect(await patched.json()).toMatchObject({
+      name: 'きざ社長',
+      handle: 'kiza_01',
+      bio: 'アニメ好き',
+      color: '#2563EB',
+    })
+    expect(
+      (
+        await request('/me/password', 'POST', {
+          currentPassword: 'secret-password',
+          newPassword: 'new-password-123',
+        })
+      ).status,
+    ).toBe(204)
+    const followed = await request('/users/first/follow', 'PUT')
+    expect(followed.status).toBe(200)
+    expect(await followed.json()).toEqual({ following: true, followers: 1 })
+    expect(await (await request('/users/first')).json()).toMatchObject({
+      user: { handle: 'first', followers: 1, isFollowing: true },
+    })
+    const unfollowed = await request('/users/first/follow', 'DELETE')
+    expect(await unfollowed.json()).toEqual({ following: false, followers: 0 })
   } finally {
     vi.unstubAllGlobals()
     await mf.dispose()

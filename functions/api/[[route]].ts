@@ -2,7 +2,7 @@ import { Hono, type Context } from 'hono'
 import { handle } from 'hono/cloudflare-pages'
 import { getCookie, setCookie, deleteCookie } from 'hono/cookie'
 import { bodyLimit } from 'hono/body-limit'
-import { statuses, type Entry } from '../../src/lib/record'
+import { avatarColors, statuses, type Entry } from '../../src/lib/record'
 import type { Item } from '../../src/lib/catalog'
 import { rankingUpdate } from '../../src/lib/ranking'
 
@@ -20,12 +20,45 @@ export const app = new Hono<Env>().basePath('/api')
 const cookie = { httpOnly: true, secure: true, sameSite: 'Lax', path: '/' } as const
 const sid = '__Host-animark'
 const uuid = () => crypto.randomUUID()
-async function digest(value: string) {
-  const bytes = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(value))
-  return btoa(String.fromCharCode(...new Uint8Array(bytes)))
+const HANDLE_RE = /^[a-zA-Z0-9_]{3,24}$/
+const ALLOWED_COLORS = new Set<string>(avatarColors)
+
+function toBase64Url(bytes: Uint8Array) {
+  return btoa(String.fromCharCode(...bytes))
     .replaceAll('+', '-')
     .replaceAll('/', '_')
     .replace(/=+$/, '')
+}
+async function digest(value: string) {
+  const bytes = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(value))
+  return toBase64Url(new Uint8Array(bytes))
+}
+async function hashPassword(password: string, saltHex?: string) {
+  const salt = saltHex
+    ? Uint8Array.from(saltHex.match(/../g)!.map((h) => parseInt(h, 16)))
+    : crypto.getRandomValues(new Uint8Array(16))
+  const key = await crypto.subtle.importKey(
+    'raw',
+    new TextEncoder().encode(password),
+    'PBKDF2',
+    false,
+    ['deriveBits'],
+  )
+  const bits = await crypto.subtle.deriveBits(
+    { name: 'PBKDF2', salt, iterations: 100000, hash: 'SHA-256' },
+    key,
+    256,
+  )
+  return {
+    hash: toBase64Url(new Uint8Array(bits)),
+    salt: Array.from(salt, (b) => b.toString(16).padStart(2, '0')).join(''),
+  }
+}
+function constantEqual(a: string, b: string) {
+  if (a.length !== b.length) return false
+  let diff = 0
+  for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i)
+  return diff === 0
 }
 function google(c: C) {
   return !!(c.env.GOOGLE_CLIENT_ID && c.env.GOOGLE_CLIENT_SECRET)
@@ -33,10 +66,76 @@ function google(c: C) {
 function plain(s: string) {
   return s.trim().replaceAll('<', '＜').replaceAll('>', '＞')
 }
+function cleanHandle(v: unknown) {
+  if (typeof v !== 'string') return ''
+  return v.trim().replace(/^@+/, '').toLowerCase()
+}
 async function input(c: C) {
   const v: unknown = await c.req.json().catch(() => null)
   return v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, unknown>) : null
 }
+
+const booted = new WeakSet<D1Database>()
+async function ensureTables(db: D1Database) {
+  if (booted.has(db)) return
+  await db.batch([
+    db.prepare(
+      `CREATE TABLE IF NOT EXISTS user_credentials (
+        user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+        password_hash TEXT NOT NULL,
+        salt TEXT NOT NULL,
+        updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+      )`,
+    ),
+    db.prepare(
+      `CREATE TABLE IF NOT EXISTS user_profiles (
+        user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+        bio TEXT NOT NULL DEFAULT '',
+        avatar_color TEXT NOT NULL DEFAULT '#E50914',
+        updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+      )`,
+    ),
+    db.prepare(
+      `CREATE TABLE IF NOT EXISTS follows (
+        follower_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        followee_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        created_at TEXT NOT NULL DEFAULT (datetime('now')),
+        PRIMARY KEY (follower_id, followee_id)
+      )`,
+    ),
+    db.prepare(`CREATE INDEX IF NOT EXISTS idx_follows_followee ON follows(followee_id)`),
+  ])
+  booted.add(db)
+}
+
+async function sessionUser(c: C) {
+  const token = getCookie(c, sid)
+  if (!token) return null
+  await ensureTables(c.env.DB)
+  return await c.env.DB.prepare(
+    `SELECT u.id, u.display_name AS name, u.handle, u.provider,
+      coalesce(p.bio, '') AS bio,
+      coalesce(p.avatar_color, '#E50914') AS color,
+      (SELECT count(*) FROM follows WHERE followee_id = u.id) AS followers,
+      (SELECT count(*) FROM follows WHERE follower_id = u.id) AS following
+    FROM sessions s
+    JOIN users u ON u.id = s.user_id
+    LEFT JOIN user_profiles p ON p.user_id = u.id
+    WHERE s.token_hash = ? AND s.expires_at > datetime('now')`,
+  )
+    .bind(await digest(token))
+    .first<{
+      id: string
+      name: string
+      handle: string
+      provider: string
+      bio: string
+      color: string
+      followers: number
+      following: number
+    }>()
+}
+
 const limits = new Map<string, number>()
 let minute = 0
 app.use('*', async (c, next) => {
@@ -48,11 +147,13 @@ app.use('*', async (c, next) => {
     limits.clear()
     minute = now
   }
-  const key =
-    (c.req.header('CF-Connecting-IP') ?? 'local') +
-    (c.req.path.endsWith('/guest') ? ':guest' : ':api')
+  const authPath =
+    c.req.path.endsWith('/guest') ||
+    c.req.path.endsWith('/register') ||
+    c.req.path.endsWith('/login')
+  const key = (c.req.header('CF-Connecting-IP') ?? 'local') + (authPath ? ':auth' : ':api')
   const count = (limits.get(key) ?? 0) + 1
-  if (count > (key.endsWith(':guest') ? 10 : 180) || limits.size > 20000)
+  if (count > (authPath ? 15 : 180) || limits.size > 20000)
     return c.json({ error: 'rate limit' }, 429)
   limits.set(key, count)
   await next()
@@ -74,6 +175,7 @@ async function login(
   handle = 'user_' + uuid().replaceAll('-', '').slice(0, 12),
 ) {
   const db = c.env.DB
+  await ensureTables(db)
   const token = uuid() + uuid()
   const [user] = await db.batch([
     db
@@ -93,6 +195,102 @@ async function login(
   setCookie(c, sid, token, { ...cookie, maxAge: 2592000 })
   return provider === 'google' ? c.redirect('/me') : c.json(user.results[0], 201)
 }
+app.post('/auth/register', async (c) => {
+  const data = await input(c)
+  const name = typeof data?.displayName === 'string' ? plain(data.displayName) : ''
+  const handle = cleanHandle(data?.handle)
+  const password = typeof data?.password === 'string' ? data.password : ''
+  if (!name || name.length > 40) return c.json({ error: '表示名は1〜40文字で入力してください' }, 400)
+  if (!HANDLE_RE.test(handle))
+    return c.json({ error: 'IDは英数字と _ で3〜24文字にしてください' }, 400)
+  if (password.length < 6 || password.length > 128)
+    return c.json({ error: 'パスワードは6文字以上で入力してください' }, 400)
+  const db = c.env.DB
+  await ensureTables(db)
+  const exists = await db.prepare('SELECT 1 FROM users WHERE handle=?').bind(handle).first()
+  if (exists) return c.json({ error: 'このIDはすでに使われています' }, 409)
+  const id = uuid()
+  const token = uuid() + uuid()
+  const { hash, salt } = await hashPassword(password)
+  const color = avatarColors[Math.floor(Math.random() * avatarColors.length)]
+  try {
+    await db.batch([
+      db
+        .prepare(
+          `INSERT INTO users(id,provider,provider_sub,display_name,handle) VALUES(?,?,?,?,?)`,
+        )
+        .bind(id, 'password', handle, name, handle),
+      db
+        .prepare(`INSERT INTO user_credentials(user_id,password_hash,salt) VALUES(?,?,?)`)
+        .bind(id, hash, salt),
+      db
+        .prepare(`INSERT INTO user_profiles(user_id,bio,avatar_color) VALUES(?,?,?)`)
+        .bind(id, '', color),
+      db
+        .prepare(
+          `INSERT INTO sessions(token_hash,user_id,expires_at) VALUES(?,?,datetime('now','+30 days'))`,
+        )
+        .bind(await digest(token), id),
+    ])
+  } catch {
+    return c.json({ error: 'このIDはすでに使われています' }, 409)
+  }
+  setCookie(c, sid, token, { ...cookie, maxAge: 2592000 })
+  return c.json(
+    { name, handle, provider: 'password', bio: '', color, followers: 0, following: 0 },
+    201,
+  )
+})
+app.post('/auth/login', async (c) => {
+  const data = await input(c)
+  const handle = cleanHandle(data?.handle)
+  const password = typeof data?.password === 'string' ? data.password : ''
+  if (!handle || !password)
+    return c.json({ error: 'ID とパスワードを入力してください' }, 400)
+  const db = c.env.DB
+  await ensureTables(db)
+  const row = await db
+    .prepare(
+      `SELECT u.id, u.display_name AS name, u.handle, u.provider,
+        c.password_hash, c.salt,
+        coalesce(p.bio, '') AS bio,
+        coalesce(p.avatar_color, '#E50914') AS color
+      FROM users u
+      JOIN user_credentials c ON c.user_id = u.id
+      LEFT JOIN user_profiles p ON p.user_id = u.id
+      WHERE u.handle = ?`,
+    )
+    .bind(handle)
+    .first<{
+      id: string
+      name: string
+      handle: string
+      provider: string
+      password_hash: string
+      salt: string
+      bio: string
+      color: string
+    }>()
+  if (!row) return c.json({ error: 'ID またはパスワードが正しくありません' }, 401)
+  const { hash } = await hashPassword(password, row.salt)
+  if (!constantEqual(hash, row.password_hash))
+    return c.json({ error: 'ID またはパスワードが正しくありません' }, 401)
+  const token = uuid() + uuid()
+  await db
+    .prepare(
+      `INSERT INTO sessions(token_hash,user_id,expires_at) VALUES(?,?,datetime('now','+30 days'))`,
+    )
+    .bind(await digest(token), row.id)
+    .run()
+  setCookie(c, sid, token, { ...cookie, maxAge: 2592000 })
+  return c.json({
+    name: row.name,
+    handle: row.handle,
+    provider: row.provider,
+    bio: row.bio,
+    color: row.color,
+  })
+})
 app.post('/auth/guest', async (c) => {
   const data = await input(c)
   const name = data?.displayName ?? data?.name
@@ -101,7 +299,7 @@ app.post('/auth/guest', async (c) => {
     typeof name !== 'string' ||
     !name.trim() ||
     name.length > 40 ||
-    (handle !== undefined && (typeof handle !== 'string' || !/^[a-zA-Z0-9_]{3,24}$/.test(handle)))
+    (handle !== undefined && (typeof handle !== 'string' || !HANDLE_RE.test(handle)))
   )
     return c.json({ error: '表示名またはハンドルを確認してください' }, 400)
   return login(c, 'guest', uuid(), plain(name), handle?.toLowerCase())
@@ -197,18 +395,55 @@ app.get('/feed', async (c) => {
 
 app.get('/users/:handle', async (c) => {
   const db = c.env.DB
+  await ensureTables(db)
+  const viewer = await sessionUser(c)
+  const targetHandle = cleanHandle(c.req.param('handle'))
   const user = await db
-    .prepare('SELECT id,display_name AS name,handle FROM users WHERE handle=?')
-    .bind(c.req.param('handle').toLowerCase())
-    .first<{ id: string; name: string; handle: string }>()
-  if (!user) return c.json({ error: 'not found' }, 404)
-  const entries = await db
     .prepare(
-      'SELECT work_id AS id,score FROM user_entries WHERE user_id=? AND score IS NOT NULL ORDER BY score DESC,updated_at DESC',
+      `SELECT u.id, u.display_name AS name, u.handle,
+        coalesce(p.bio, '') AS bio,
+        coalesce(p.avatar_color, '#E50914') AS color,
+        (SELECT count(*) FROM follows WHERE followee_id = u.id) AS followers,
+        (SELECT count(*) FROM follows WHERE follower_id = u.id) AS following
+      FROM users u
+      LEFT JOIN user_profiles p ON p.user_id = u.id
+      WHERE u.handle = ?`,
     )
-    .bind(user.id)
-    .all()
-  return c.json({ user: { name: user.name, handle: user.handle }, entries: entries.results })
+    .bind(targetHandle)
+    .first<{
+      id: string
+      name: string
+      handle: string
+      bio: string
+      color: string
+      followers: number
+      following: number
+    }>()
+  if (!user) return c.json({ error: 'not found' }, 404)
+  const [entries, followRow] = await db.batch([
+    db
+      .prepare(
+        'SELECT work_id AS id,score,status,is_clipped AS clip,is_marked AS mark FROM user_entries WHERE user_id=? AND score IS NOT NULL ORDER BY score DESC,updated_at DESC',
+      )
+      .bind(user.id),
+    viewer
+      ? db
+          .prepare('SELECT 1 AS ok FROM follows WHERE follower_id=? AND followee_id=?')
+          .bind(viewer.id, user.id)
+      : db.prepare('SELECT 0 AS ok WHERE 0'),
+  ])
+  return c.json({
+    user: {
+      name: user.name,
+      handle: user.handle,
+      bio: user.bio,
+      color: user.color,
+      followers: user.followers,
+      following: user.following,
+      isFollowing: followRow.results.length > 0,
+    },
+    entries: entries.results,
+  })
 })
 app.get('/works/:id/live', async (c) => {
   const id = c.req.param('id')
@@ -241,18 +476,131 @@ app.get('/works/:id/live', async (c) => {
   })
 })
 app.use('*', async (c, next) => {
-  const token = getCookie(c, sid)
-  const user = token
-    ? await c.env.DB.prepare(
-        `SELECT id,display_name AS name,handle,provider FROM sessions JOIN users ON users.id=user_id WHERE token_hash=? AND expires_at>datetime('now')`,
-      )
-        .bind(await digest(token))
-        .first<{ id: string }>()
-    : null
+  const user = await sessionUser(c)
   if (c.req.path === '/api/me' && c.req.method === 'GET') return c.json({ user, google: google(c) })
   if (!user) return c.json({ error: 'ログインが必要です' }, 401)
   c.set('uid', user.id)
   await next()
+})
+app.patch('/me', async (c) => {
+  const data = await input(c)
+  if (!data) return c.json({ error: '入力内容を確認してください' }, 400)
+  const uid = c.get('uid')
+  const db = c.env.DB
+  await ensureTables(db)
+  const current = await db
+    .prepare(
+      `SELECT u.display_name AS name, u.handle, u.provider,
+        coalesce(p.bio, '') AS bio,
+        coalesce(p.avatar_color, '#E50914') AS color
+      FROM users u LEFT JOIN user_profiles p ON p.user_id = u.id WHERE u.id = ?`,
+    )
+    .bind(uid)
+    .first<{ name: string; handle: string; provider: string; bio: string; color: string }>()
+  if (!current) return c.json({ error: 'not found' }, 404)
+  const nextName =
+    data.displayName !== undefined
+      ? typeof data.displayName === 'string'
+        ? plain(data.displayName)
+        : ''
+      : current.name
+  const nextHandle = data.handle !== undefined ? cleanHandle(data.handle) : current.handle
+  const nextBio =
+    data.bio !== undefined ? (typeof data.bio === 'string' ? plain(data.bio) : '') : current.bio
+  const nextColor =
+    data.color !== undefined
+      ? typeof data.color === 'string' && ALLOWED_COLORS.has(data.color)
+        ? data.color
+        : ''
+      : current.color
+  if (!nextName || nextName.length > 40)
+    return c.json({ error: '表示名は1〜40文字で入力してください' }, 400)
+  if (!HANDLE_RE.test(nextHandle))
+    return c.json({ error: 'IDは英数字と _ で3〜24文字にしてください' }, 400)
+  if (nextBio.length > 160) return c.json({ error: '自己紹介は160文字以内にしてください' }, 400)
+  if (!nextColor) return c.json({ error: 'カラー指定が不正です' }, 400)
+  if (nextHandle !== current.handle) {
+    const taken = await db
+      .prepare('SELECT 1 FROM users WHERE handle=? AND id<>?')
+      .bind(nextHandle, uid)
+      .first()
+    if (taken) return c.json({ error: 'このIDはすでに使われています' }, 409)
+  }
+  await db.batch([
+    db
+      .prepare('UPDATE users SET display_name=?, handle=? WHERE id=?')
+      .bind(nextName, nextHandle, uid),
+    db
+      .prepare(
+        `INSERT INTO user_profiles(user_id,bio,avatar_color,updated_at) VALUES(?,?,?,datetime('now'))
+         ON CONFLICT(user_id) DO UPDATE SET bio=excluded.bio, avatar_color=excluded.avatar_color, updated_at=datetime('now')`,
+      )
+      .bind(uid, nextBio, nextColor),
+  ])
+  const updated = await sessionUser(c)
+  return c.json(updated)
+})
+app.post('/me/password', async (c) => {
+  const data = await input(c)
+  const currentPassword = typeof data?.currentPassword === 'string' ? data.currentPassword : ''
+  const newPassword = typeof data?.newPassword === 'string' ? data.newPassword : ''
+  if (newPassword.length < 6 || newPassword.length > 128)
+    return c.json({ error: '新しいパスワードは6文字以上で入力してください' }, 400)
+  const uid = c.get('uid')
+  const db = c.env.DB
+  await ensureTables(db)
+  const existing = await db
+    .prepare('SELECT password_hash, salt FROM user_credentials WHERE user_id=?')
+    .bind(uid)
+    .first<{ password_hash: string; salt: string }>()
+  if (existing) {
+    if (!currentPassword) return c.json({ error: '現在のパスワードを入力してください' }, 400)
+    const { hash } = await hashPassword(currentPassword, existing.salt)
+    if (!constantEqual(hash, existing.password_hash))
+      return c.json({ error: '現在のパスワードが正しくありません' }, 401)
+  }
+  const { hash, salt } = await hashPassword(newPassword)
+  await db.batch([
+    db
+      .prepare(
+        `INSERT INTO user_credentials(user_id,password_hash,salt,updated_at) VALUES(?,?,?,datetime('now'))
+         ON CONFLICT(user_id) DO UPDATE SET password_hash=excluded.password_hash, salt=excluded.salt, updated_at=datetime('now')`,
+      )
+      .bind(uid, hash, salt),
+    db
+      .prepare(
+        `UPDATE users SET provider = CASE WHEN provider = 'guest' THEN 'password' ELSE provider END WHERE id=?`,
+      )
+      .bind(uid),
+  ])
+  return c.body(null, 204)
+})
+app.on(['PUT', 'DELETE'], '/users/:handle/follow', async (c) => {
+  const db = c.env.DB
+  await ensureTables(db)
+  const uid = c.get('uid')
+  const target = await db
+    .prepare('SELECT id FROM users WHERE handle=?')
+    .bind(cleanHandle(c.req.param('handle')))
+    .first<{ id: string }>()
+  if (!target) return c.json({ error: 'not found' }, 404)
+  if (target.id === uid) return c.json({ error: '自分はフォローできません' }, 400)
+  if (c.req.method === 'PUT') {
+    await db
+      .prepare('INSERT OR IGNORE INTO follows(follower_id,followee_id) VALUES(?,?)')
+      .bind(uid, target.id)
+      .run()
+  } else {
+    await db
+      .prepare('DELETE FROM follows WHERE follower_id=? AND followee_id=?')
+      .bind(uid, target.id)
+      .run()
+  }
+  const count = await db
+    .prepare('SELECT count(*) AS n FROM follows WHERE followee_id=?')
+    .bind(target.id)
+    .first<{ n: number }>()
+  return c.json({ following: c.req.method === 'PUT', followers: count?.n ?? 0 })
 })
 app.post('/auth/logout', async (c) => {
   await c.env.DB.prepare('DELETE FROM sessions WHERE token_hash=?')

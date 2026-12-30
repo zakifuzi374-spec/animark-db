@@ -15,7 +15,24 @@ export type Entry = {
   episodes?: number
 }
 export type Row = Entry & { id: string }
-export type Profile = { name: string; handle: string }
+export const avatarColors = [
+  '#E50914',
+  '#2563EB',
+  '#10B981',
+  '#9333EA',
+  '#F97316',
+  '#EC4899',
+] as const
+export type Profile = {
+  name: string
+  handle: string
+  provider?: string
+  bio?: string
+  color?: string
+  followers?: number
+  following?: number
+  isFollowing?: boolean
+}
 
 export function updateEntry(entry: Entry, change: Entry): Entry {
   const next = { ...entry, ...change }
