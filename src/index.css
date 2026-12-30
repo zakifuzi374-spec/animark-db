@@ -1541,3 +1541,258 @@ dialog[open]::backdrop {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* アカウント・認証・プロフィール UI */
+.header-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.login-pill {
+  height: 32px;
+  padding: 0 14px;
+  border-radius: 99px;
+  background: #fff;
+  color: var(--bg);
+  font-size: 12.5px;
+  font-weight: 700;
+}
+.account-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px;
+  border-radius: 99px;
+}
+.avatar {
+  display: inline-grid;
+  place-items: center;
+  border-radius: 50%;
+  color: #fff;
+  font-weight: 800;
+  flex: none;
+  box-shadow: inset 0 1px 2px #fff4;
+}
+.avatar-sm {
+  width: 32px;
+  height: 32px;
+  font-size: 14px;
+}
+.avatar-md {
+  width: 44px;
+  height: 44px;
+  font-size: 18px;
+}
+.avatar-lg {
+  width: 64px;
+  height: 64px;
+  font-size: 26px;
+}
+.auth-dialog {
+  width: min(92vw, 400px);
+  padding: 22px;
+}
+.dialog-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 14px;
+}
+.dialog-top h2 {
+  font-size: 18px;
+}
+.close-btn {
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border-radius: 50%;
+  font-size: 20px;
+}
+.auth-form {
+  display: grid;
+  gap: 11px;
+}
+.auth-form h3 {
+  font-size: 14px;
+  color: #e2e8f0;
+}
+.auth-tabs {
+  margin-bottom: 4px;
+}
+.google-btn {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 42px;
+  border-radius: 12px;
+  background: #232838;
+  font-weight: 700;
+  font-size: 14px;
+}
+.text-link {
+  background: none !important;
+  color: var(--muted);
+  font-size: 12.5px;
+  padding: 4px;
+  font-weight: 500;
+}
+.divider {
+  border: 0;
+  border-top: 1px solid var(--line);
+  margin: 18px 0;
+}
+.swatches {
+  display: flex;
+  gap: 10px;
+  justify-content: center;
+  padding: 4px 0;
+}
+.swatch {
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border-radius: 50%;
+  border: 2px solid transparent;
+}
+.swatch[aria-pressed='true'] {
+  background: inherit !important;
+  border-color: #fff;
+  transform: scale(1.14);
+  box-shadow: 0 0 0 2px #0a0b0f;
+}
+.ok-msg {
+  margin-top: 10px;
+  font-size: 13px;
+  color: #34d399;
+}
+.account-gate {
+  display: grid;
+  place-items: center;
+  min-height: 68vh;
+  padding: 16px 0;
+}
+.gate-card {
+  width: min(100%, 400px);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  padding: 26px 22px;
+  display: grid;
+  gap: 12px;
+  animation: stage-in 0.35s var(--ease-out) both;
+}
+.gate-card h1 {
+  font-size: 22px;
+}
+.gate-card > p {
+  font-size: 13px;
+  color: var(--muted);
+  margin-bottom: 4px;
+}
+.profile {
+  max-width: 820px;
+  margin: 0 auto;
+  animation: stage-in 0.35s var(--ease-out) both;
+}
+.profile-card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  padding: 20px;
+  display: grid;
+  gap: 16px;
+}
+.profile-head {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.profile-meta {
+  min-width: 0;
+  display: grid;
+  gap: 3px;
+}
+.profile-meta h1 {
+  font-size: 22px;
+  line-height: 1.25;
+}
+.profile-handle {
+  font-size: 13px;
+  color: var(--muted);
+}
+.profile-bio {
+  font-size: 13.5px;
+  color: #e2e8f0;
+  margin-top: 4px;
+  white-space: pre-wrap;
+}
+.follow-counts {
+  display: flex;
+  gap: 14px;
+  font-size: 12.5px;
+  color: var(--muted);
+  margin-top: 4px;
+}
+.follow-counts b {
+  color: #fff;
+}
+.profile-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  padding: 12px 0;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  text-align: center;
+}
+.profile-stats b {
+  display: block;
+  font-size: 18px;
+  font-variant-numeric: tabular-nums;
+}
+.profile-stats small {
+  font-size: 11px;
+}
+.profile-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.profile-actions button {
+  min-height: 36px;
+  padding: 0 14px;
+  font-size: 13px;
+  border-radius: 10px;
+}
+.sync-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.06);
+  font-size: 13px;
+}
+.profile-tabs {
+  margin: 18px 0 14px;
+}
+.empty-records {
+  color: var(--muted);
+  padding: 24px 0;
+  text-align: center;
+  font-size: 14px;
+}
+.record-list {
+  display: grid;
+  gap: 8px;
+}
+.record-rank {
+  min-width: 24px;
+  text-align: center;
+  font-size: 16px;
+  color: #fff;
+}
+.record strong {
+  display: block;
+  font-size: 14px;
+}

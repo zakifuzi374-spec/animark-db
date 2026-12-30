@@ -132,6 +132,32 @@ CREATE TABLE IF NOT EXISTS sessions (
 
 CREATE INDEX IF NOT EXISTS idx_sessions_user ON sessions(user_id);
 
+-- 8b. パスワード認証資格情報（PBKDF2-SHA256）
+CREATE TABLE IF NOT EXISTS user_credentials (
+  user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+  password_hash TEXT NOT NULL,
+  salt TEXT NOT NULL,
+  updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+-- 8c. プロフィール拡張（自己紹介・アバターカラー）
+CREATE TABLE IF NOT EXISTS user_profiles (
+  user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+  bio TEXT NOT NULL DEFAULT '',
+  avatar_color TEXT NOT NULL DEFAULT '#E50914',
+  updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+-- 8d. フォロー関係
+CREATE TABLE IF NOT EXISTS follows (
+  follower_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  followee_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  PRIMARY KEY (follower_id, followee_id)
+);
+
+CREATE INDEX IF NOT EXISTS idx_follows_followee ON follows(followee_id);
+
 -- 9. ユーザーの視聴管理・評価・レビュー（Clip! / Mark! / ★5.0満点）
 CREATE TABLE IF NOT EXISTS user_entries (
   user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
