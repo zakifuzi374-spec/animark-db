@@ -318,7 +318,7 @@ export function Catalog({
               )
             }
           >
-            {results.length.toLocaleString('ja-JP')}作品を見る
+            {results.length.toLocaleString('ja-JP')}作品を表示
           </button>
         </div>
       </dialog>

@@ -65,7 +65,7 @@ export function RecordForm({
           ? '★ ' + entry.score.toFixed(1) + ' 編集'
           : featured
             ? '★ 評価する'
-            : '★ 評価・レビュー'}
+            : '★ 評価・記録する'}
       </button>
       <dialog
         onCancel={(e) => e.currentTarget.querySelector('form')?.reset()}
@@ -147,7 +147,7 @@ export function RecordForm({
             <input name="spoiler" type="checkbox" defaultChecked={entry.spoiler} /> ネタバレあり
           </label>
           {state.error && <p role="alert">保存できませんでした</p>}
-          <button type="submit">
+          <button className="primary" type="submit">
             保存
           </button>
           <button
@@ -213,17 +213,16 @@ export function Detail({ works, work: w }: { works: Item[]; work: Item }) {
     d?.streaming_links.filter(
       (s) => /^https?:\/\//i.test(s.url) && !s.url.includes('example.invalid'),
     ) ?? []
-  const [selected, select] = useState('作品情報')
-  const tabs = [
-    '作品情報',
-    ...(d?.themes.length ? ['主題歌'] : []),
-    ...(d?.credits.length ? ['キャスト'] : []),
-    ...(d?.relations.length ? ['関連作'] : []),
-    ...((live ? live.reviews : d?.reviews)?.length || (!account?.user && entry.body)
-      ? ['レビュー']
-      : []),
-  ]
-  const tab = tabs.includes(selected) ? selected : '作品情報'
+  const [tab, select] = useState('作品情報')
+  const tabs = ['作品情報', '主題歌', 'キャスト', '関連作', 'レビュー']
+  const empty =
+    d &&
+    ((tab === '主題歌' && !d.themes.length) ||
+      (tab === 'キャスト' && !d.credits.length) ||
+      (tab === '関連作' && !d.relations.length) ||
+      (tab === 'レビュー' &&
+        !(live ? live.reviews : d.reviews)?.length &&
+        !(!account?.user && entry.body)))
   const studio = '/explore?studio=' + encodeURIComponent(w.studio ?? '')
   const season = '/explore?year=' + w.year + (w.cour ? '&cour=' + w.cour : '')
   return (
@@ -249,7 +248,7 @@ export function Detail({ works, work: w }: { works: Item[]; work: Item }) {
           <div className="actions">
             <RecordForm state={state} />
             <button aria-pressed={!!entry.clip} onClick={() => state.save({ clip: !entry.clip })}>
-              {entry.clip ? '✓' : '＋'} 見たい
+              {entry.clip ? '✓' : '＋'} マイリスト
             </button>
             <button
               aria-pressed={!!entry.mark}
@@ -260,12 +259,13 @@ export function Detail({ works, work: w }: { works: Item[]; work: Item }) {
                 })
               }
             >
-              ✓ 見た
+              ✓ 視聴済
             </button>
           </div>
           {state.error && <small role="alert">保存できませんでした</small>}
         </div>
       </div>
+      {d && hasJapaneseSynopsis(d.synopsis) && <Synopsis text={d.synopsis} />}
       <div className="tabs">
         {tabs.map((t) => (
           <button key={t} aria-pressed={tab === t} onClick={() => select(t)}>
@@ -276,16 +276,12 @@ export function Detail({ works, work: w }: { works: Item[]; work: Item }) {
       <div className="info">
         {failed ? (
           <p role="alert">詳細を読み込めませんでした。再読み込みしてください。</p>
+        ) : empty ? (
+          <p>{tab}はまだありません。</p>
         ) : !d ? (
           '読み込み中…'
         ) : (
           <>
-            {tab === '作品情報' && hasJapaneseSynopsis(d.synopsis) && (
-              <section>
-                <h2>あらすじ</h2>
-                <Synopsis text={d.synopsis} />
-              </section>
-            )}
             {tab === '関連作' && (
               <section>
                 <h2>関連作品</h2>
@@ -326,14 +322,14 @@ export function Detail({ works, work: w }: { works: Item[]; work: Item }) {
             )}
             {tab === '作品情報' && (
               <section>
-                <div className="chips">
+                <div className="props">
                   {w.genres.map((g) => (
                     <a key={g} href={'/explore?genre=' + encodeURIComponent(g)}>
+                      <small>ジャンル</small>
                       {label(g)} ▸
                     </a>
                   ))}
-                </div>
-                <div className="props">
+
                   {w.studio && (
                     <a href={studio}>
                       <small>制作会社</small>

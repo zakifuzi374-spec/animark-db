@@ -9,7 +9,7 @@ type FeedData = {
   users: (Profile & { picks: { id: string; score: number }[] })[]
   reviews: (Profile & { id: string; body: string; score: number | null; spoiler: boolean })[]
 }
-export function Feed({ items }: { items: Map<string, Item> }) {
+export function Feed({ items, preview = false }: { preview?: boolean; items: Map<string, Item> }) {
   const account = useContext(Account)
   const [data, set] = useState<FeedData | null>()
   const [attempt, retry] = useState(0)
@@ -47,10 +47,10 @@ export function Feed({ items }: { items: Map<string, Item> }) {
     <a href={'/works/' + encodeURIComponent(id)}>{items.get(id)?.title_ja || '作品を見る'}</a>
   )
   return (
-    <section className="feed">
+    <section className={preview ? 'rail feed-preview' : 'feed'}>
       {!!data.users.length && (
         <>
-          <h2>最近の推し作品</h2>
+          {!preview && <h2>最近の推し作品</h2>}
           <div className="people">
             {data.users.map((u) => (
               <article key={u.handle}>
@@ -74,7 +74,7 @@ export function Feed({ items }: { items: Map<string, Item> }) {
       )}
       {data.reviews.length ? (
         <>
-          <h2>新着レビュー</h2>
+          {!preview && <h2>新着レビュー</h2>}
           {data.reviews.map((r) => (
             <section key={r.handle + '/' + r.id}>
               {author(r)} <div>{title(r.id)}</div>
@@ -82,6 +82,10 @@ export function Feed({ items }: { items: Map<string, Item> }) {
             </section>
           ))}
         </>
+      ) : preview ? (
+        data.users.length ? null : (
+          <article>まだ公開記録がありません。好きな作品の感想を投稿してみませんか？</article>
+        )
       ) : (
         <article>
           <h2>最初の感想を届けてみませんか？</h2>
