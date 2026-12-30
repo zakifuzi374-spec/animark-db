@@ -21,7 +21,13 @@ const highlights = [
   '【推しの子】',
 ]
 export function ranking(works: Item[]) {
-  const picks = [...works].sort((a, b) => Number(!!b.poster_url) - Number(!!a.poster_url))
+  const logoWorks = works.filter((w) => w.poster_url && w.poster_logo)
+  const preferred = logoWorks.length >= 10 ? logoWorks : works
+  const picks = [...preferred].sort(
+    (a, b) =>
+      Number(!!b.poster_logo) - Number(!!a.poster_logo) ||
+      Number(!!b.poster_url) - Number(!!a.poster_url),
+  )
   const voted = picks.filter((w) => w.votes > 0).sort(rank)
   const featured = highlights.flatMap((title) => {
     const work = picks.find((w) => w.poster_url && w.title_ja.startsWith(title))
@@ -34,20 +40,30 @@ function Slide({ work: w, active }: { work: Item; active: boolean }) {
   const state = useEntry(w.id)
   return (
     <article className="slide" data-active={active || undefined}>
-      <a href={'/works/' + encodeURIComponent(w.id)}>
-        <Poster work={w} />
+      <Poster work={w} />
+      <div className="slide-scrim" aria-hidden="true" />
+      <a
+        className="slide-link"
+        href={'/works/' + encodeURIComponent(w.id)}
+        aria-label={w.title_ja}
+      />
+      <div className="slide-content">
         <h1>{w.title_ja}</h1>
-      </a>
-      <div className="slide-actions">
-        <RecordForm state={state} featured />
-        <button
-          aria-label="見たい"
-          aria-pressed={!!state.entry.clip}
-          onClick={() => state.save({ clip: !state.entry.clip })}
-        >
-          {state.entry.clip ? '✓' : '＋'}
-        </button>
-        {state.error && <small role="alert">保存できませんでした</small>}
+        <div className="slide-actions">
+          <RecordForm state={state} featured />
+          <button
+            type="button"
+            aria-label="見たい"
+            aria-pressed={!!state.entry.clip}
+            onClick={(e) => {
+              e.stopPropagation()
+              state.save({ clip: !state.entry.clip })
+            }}
+          >
+            {state.entry.clip ? '✓' : '＋'}
+          </button>
+          {state.error && <small role="alert">保存できませんでした</small>}
+        </div>
       </div>
     </article>
   )
@@ -109,10 +125,17 @@ export function Home({
   const { items, picks, features, top, season, shelves } = useMemo(() => {
     const picks = [...works]
       .sort(newest)
-      .sort((a, b) => Number(!!b.poster_url) - Number(!!a.poster_url))
-    const now = picks.filter((w) => current(w))
-    const latest = Math.max(...works.map((w) => w.year))
-    const season = now.length > 0 ? now : picks.filter((w) => w.year === latest)
+      .sort(
+        (a, b) =>
+          Number(!!b.poster_logo) - Number(!!a.poster_logo) ||
+          Number(!!b.poster_url) - Number(!!a.poster_url),
+      )
+    const logoOnly = picks.filter((w) => w.poster_url && w.poster_logo)
+    const strictLogo = logoOnly.length >= 10
+    const visualBase = strictLogo ? logoOnly : picks
+    const now = visualBase.filter((w) => current(w))
+    const latest = Math.max(...visualBase.map((w) => w.year))
+    const season = now.length > 0 ? now : visualBase.filter((w) => w.year === latest)
     const pool = season.filter((w) => w.poster_url)
     // 少数のクールでも一覧に最低1件を残す。
     const reserved = season.length <= 3 && picks.length > 1 ? season.at(-1) : undefined
@@ -120,7 +143,7 @@ export function Home({
       ...new Set([
         ...pool.filter((w) => w.title_ja.length <= 22),
         ...pool,
-        ...picks.filter((w) => w.poster_url),
+        ...visualBase.filter((w) => w.poster_url),
         ...season,
         ...picks,
       ]),
@@ -129,11 +152,11 @@ export function Home({
       .slice(0, 3)
     const top = ranking(picks)
     const shown = new Set([...features, ...season.slice(0, 18), ...top].map((w) => w.id))
-    const withPoster = picks.filter((w) => w.poster_url)
+    const withPoster = strictLogo ? logoOnly : picks.filter((w) => w.poster_url)
     const take = (pred: (w: Item) => boolean, preferFresh = true) => {
       const matched = withPoster.filter(pred)
       const fresh = preferFresh ? matched.filter((w) => !shown.has(w.id)) : matched
-      const list = (fresh.length >= 8 ? fresh : matched).slice(0, 18)
+      const list = (fresh.length >= 6 ? fresh : matched).slice(0, 18)
       for (const w of list) shown.add(w.id)
       return list
     }
@@ -153,7 +176,7 @@ export function Home({
       },
       { title: '2000〜2010年代の名作', list: take((w) => w.year >= 2000 && w.year <= 2019) },
       { title: '劇場版アニメ', list: take((w) => w.media_type === 'MOVIE', false) },
-    ].filter((s) => s.list.length > 0)
+    ].filter((s) => s.list.length >= (strictLogo ? 4 : 1))
     return {
       items: new Map(works.map((w) => [w.id, w])),
       picks,

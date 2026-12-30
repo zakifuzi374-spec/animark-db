@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import type { Work } from '../../scripts/work'
 import { japaneseDate, period, label, load, type Item } from '../lib/catalog'
 import { statuses } from '../lib/record'
@@ -52,11 +53,115 @@ export function RecordForm({
   const { entry, save } = state
   const [score, rate] = useState(entry.score ?? 0)
   const [status, choose] = useState(entry.status ?? 'COMPLETED')
+  const modal = (
+    <dialog
+      onCancel={(e) => e.currentTarget.querySelector('form')?.reset()}
+      onClick={(e) => {
+        if (e.target === e.currentTarget) {
+          dialog.current?.close()
+          dialog.current?.querySelector('form')?.reset()
+        }
+      }}
+      ref={dialog}
+      aria-label="評価とレビュー"
+    >
+      <form
+        key={JSON.stringify(entry)}
+        onSubmit={async (e) => {
+          e.preventDefault()
+          const data = new FormData(e.currentTarget)
+          const saved = await save({
+            status,
+            episodes:
+              status === 'WATCHING' ? Number(data.get('episodes')) : (entry.episodes ?? 0),
+            mark: status === 'COMPLETED',
+            score: score || null,
+            body: String(data.get('body')).trim(),
+            spoiler: data.has('spoiler'),
+          })
+          if (saved) dialog.current?.close()
+        }}
+      >
+        <div className="stars" role="group" aria-label="評価">
+          {[1, 2, 3, 4, 5].map((n) => (
+            <span key={n}>
+              {[n - 0.5, n].map((v) => (
+                <button
+                  key={v}
+                  type="button"
+                  aria-label={'★ ' + v.toFixed(1)}
+                  aria-pressed={score === v}
+                  className={score >= v ? 'lit' : ''}
+                  onClick={() => rate(score === v ? 0 : v)}
+                >
+                  <span aria-hidden="true">★</span>
+                </button>
+              ))}
+            </span>
+          ))}
+        </div>
+        <small>
+          {state.account?.user ? '評価とレビューは公開されます' : 'この端末にのみ保存されます'}
+        </small>
+        <div className="chips" role="group" aria-label="視聴状況">
+          {Object.entries(statuses).map(([k, v]) => (
+            <button
+              type="button"
+              key={k}
+              aria-pressed={status === k}
+              onClick={() => choose(k as keyof typeof statuses)}
+            >
+              {v}
+            </button>
+          ))}
+        </div>
+        {status === 'WATCHING' && (
+          <label>
+            視聴話数
+            <input
+              type="number"
+              required
+              name="episodes"
+              min="0"
+              max="99999"
+              defaultValue={entry.episodes ?? 0}
+            />
+          </label>
+        )}
+        <textarea
+          name="body"
+          maxLength={4000}
+          aria-label="レビュー"
+          placeholder="感想を書く（任意）"
+          rows={5}
+          defaultValue={entry.body}
+        />
+        <label>
+          <input name="spoiler" type="checkbox" defaultChecked={entry.spoiler} /> ネタバレあり
+        </label>
+        {state.error && <p role="alert">保存できませんでした</p>}
+        <button className="primary" type="submit">
+          保存
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            dialog.current?.close()
+            dialog.current?.querySelector('form')?.reset()
+          }}
+        >
+          キャンセル
+        </button>
+      </form>
+    </dialog>
+  )
   return (
     <>
       <button
+        type="button"
         className="primary"
-        onClick={() => {
+        onClick={(e) => {
+          e.stopPropagation()
           rate(entry.score ?? 0)
           choose(entry.status ?? 'COMPLETED')
           dialog.current?.showModal()
@@ -68,100 +173,7 @@ export function RecordForm({
             ? '★ 評価する'
             : '★ 評価・記録する'}
       </button>
-      <dialog
-        onCancel={(e) => e.currentTarget.querySelector('form')?.reset()}
-        ref={dialog}
-        aria-label="評価とレビュー"
-      >
-        <form
-          key={JSON.stringify(entry)}
-          onSubmit={async (e) => {
-            e.preventDefault()
-            const data = new FormData(e.currentTarget)
-            const saved = await save({
-              status,
-              episodes:
-                status === 'WATCHING' ? Number(data.get('episodes')) : (entry.episodes ?? 0),
-              mark: status === 'COMPLETED',
-              score: score || null,
-              body: String(data.get('body')).trim(),
-              spoiler: data.has('spoiler'),
-            })
-            if (saved) dialog.current?.close()
-          }}
-        >
-          <div className="stars" role="group" aria-label="評価">
-            {[1, 2, 3, 4, 5].map((n) => (
-              <span key={n}>
-                {[n - 0.5, n].map((v) => (
-                  <button
-                    key={v}
-                    type="button"
-                    aria-label={'★ ' + v.toFixed(1)}
-                    aria-pressed={score === v}
-                    className={score >= v ? 'lit' : ''}
-                    onClick={() => rate(score === v ? 0 : v)}
-                  >
-                    <span aria-hidden="true">★</span>
-                  </button>
-                ))}
-              </span>
-            ))}
-          </div>
-          <small>
-            {state.account?.user ? '評価とレビューは公開されます' : 'この端末にのみ保存されます'}
-          </small>
-          <div className="chips" role="group" aria-label="視聴状況">
-            {Object.entries(statuses).map(([k, v]) => (
-              <button
-                type="button"
-                key={k}
-                aria-pressed={status === k}
-                onClick={() => choose(k as keyof typeof statuses)}
-              >
-                {v}
-              </button>
-            ))}
-          </div>
-          {status === 'WATCHING' && (
-            <label>
-              視聴話数
-              <input
-                type="number"
-                required
-                name="episodes"
-                min="0"
-                max="99999"
-                defaultValue={entry.episodes ?? 0}
-              />
-            </label>
-          )}
-          <textarea
-            name="body"
-            maxLength={4000}
-            aria-label="レビュー"
-            placeholder="感想を書く（任意）"
-            rows={5}
-            defaultValue={entry.body}
-          />
-          <label>
-            <input name="spoiler" type="checkbox" defaultChecked={entry.spoiler} /> ネタバレあり
-          </label>
-          {state.error && <p role="alert">保存できませんでした</p>}
-          <button className="primary" type="submit">
-            保存
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              dialog.current?.close()
-              dialog.current?.querySelector('form')?.reset()
-            }}
-          >
-            キャンセル
-          </button>
-        </form>
-      </dialog>
+      {typeof document !== 'undefined' ? createPortal(modal, document.body) : modal}
     </>
   )
 }
