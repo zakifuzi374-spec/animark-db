@@ -324,14 +324,18 @@ export function Detail({ works, work: w }: { works: Item[]; work: Item }) {
               <section>
                 <div className="props">
                   {w.genres.map((g) => (
-                    <a key={g} href={'/explore?genre=' + encodeURIComponent(g)}>
-                      <small>ジャンル</small>
+                    <a
+                      className="prop-genre"
+                      key={g}
+                      href={'/explore?genre=' + encodeURIComponent(g)}
+                    >
+                      <small className="trim-text">ジャンル</small>
                       {label(g)} ▸
                     </a>
                   ))}
 
                   {w.studio && (
-                    <a href={studio}>
+                    <a className="prop-dup trim-text" href={studio}>
                       <small>制作会社</small>
                       {w.studio} ▸
                     </a>
@@ -342,7 +346,7 @@ export function Detail({ works, work: w }: { works: Item[]; work: Item }) {
                     {d.end_date && ' 〜 ' + japaneseDate(d.end_date)} ▸
                   </a>
                   {w.media_type && (
-                    <a href={'/explore?type=' + w.media_type}>
+                    <a className="prop-dup trim-text" href={'/explore?type=' + w.media_type}>
                       <small>種別</small>
                       {label(w.media_type)} ▸
                     </a>
@@ -362,7 +366,7 @@ export function Detail({ works, work: w }: { works: Item[]; work: Item }) {
                     ))}
                   </>
                 )}
-                <small>画像提供元 AniList / TMDB</small>
+                <small className="trim-text">画像提供元 AniList / TMDB</small>
               </section>
             )}
             {tab === 'キャスト' && (
