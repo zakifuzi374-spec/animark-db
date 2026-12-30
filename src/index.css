@@ -1243,3 +1243,20 @@ button[aria-pressed='true']:not(
 .slide:nth-child(3) .poster:has(strong) {
   filter: hue-rotate(290deg);
 }
+
+/* 文字引き算レビュー用：不要と判断したテキストを一時的に黄色(#FFD60A)で可視化 */
+.trim-text,
+.trim-text small,
+.card .caption small,
+.shelf .rail .card .caption h3,
+.slide p,
+.home-filter span,
+.shelf .heading button,
+.shelf .note,
+.feed-preview > article,
+.bottom a span,
+.sheet .chips button span[aria-hidden],
+footer,
+footer a {
+  color: #ffd60a !important;
+}

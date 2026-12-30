@@ -22,7 +22,7 @@ it('ホームはすべてを初期表示し4つの目的を切替', () => {
   expect(html).toContain('aria-pressed="true">すべて')
   expect(html).not.toContain('PICK UP')
   expect(html).toContain('注目の今期アニメ')
-  expect(html).toContain('歴代人気・注目ランキング TOP 10')
+  expect(html.replace(/<[^>]+>/g, '')).toContain('歴代人気・注目ランキング TOP 10')
   expect(html).toContain('data-rank="1"')
   expect(
     html.match(/class="card"[^]*?<\/article>/g)?.every((card) => !card.includes('<button')),

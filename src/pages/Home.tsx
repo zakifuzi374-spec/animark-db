@@ -195,7 +195,9 @@ export function Home({
           </section>
           <section className="shelf">
             <div className="heading">
-              <h2>歴代人気・注目ランキング TOP 10</h2>
+              <h2>
+                <span className="trim-text">歴代人気・注目</span>ランキング TOP 10
+              </h2>
             </div>
             {!top[0]?.votes && (
               <small className="note">まだ投票がないため、注目作品を紹介しています。</small>
