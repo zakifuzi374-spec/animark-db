@@ -17,9 +17,13 @@ const dir = mkdtempSync(join(tmpdir(), 'animark-ui-'))
 afterAll(() => rmSync(dir, { recursive: true, force: true }))
 const works = build(sample as Work[], dir)
 const first = works[0]
-it('ホームは今期を初期表示し4つの目的を切替', () => {
+it('ホームはすべてを初期表示し4つの目的を切替', () => {
   const html = render(<Catalog works={works} explore={false} />)
-  expect(html).not.toContain('data-rank=')
+  expect(html).toContain('aria-pressed="true">すべて')
+  expect(html).not.toContain('PICK UP')
+  expect(html).toContain('注目の今期アニメ')
+  expect(html).toContain('歴代人気・注目ランキング TOP 10')
+  expect(html).toContain('data-rank="1"')
   expect(
     html.match(/class="card"[^]*?<\/article>/g)?.every((card) => !card.includes('<button')),
   ).toBe(true)
@@ -56,6 +60,8 @@ it('日本時間のクール境界で今期を判定', () => {
 })
 it('詳細画面に歴代順位と0.5刻みの入力欄を表示', () => {
   const html = render(<Detail works={works} work={first} />)
+  for (const text of ['★ 評価・記録する', 'マイリスト', '視聴済', '作品情報'])
+    expect(html).toContain(text)
   expect(html).toContain('歴代 1 位')
   expect(html.match(/aria-label="★ [0-5]\.[05]"/g)).toHaveLength(10)
   expect(html).toContain('★ 0.5')
@@ -87,6 +93,9 @@ it('未投票のホームでも画像付き作品を優先して10作品を紹�
     poster_url: i === 10 ? '/picture.jpg' : null,
   }))
   const top = ranking(rows)
+  const html = render(<Catalog works={rows} explore={false} />)
+  expect(html).not.toContain('data-rank=')
+  expect(html).toContain('まだ投票がないため、注目作品を紹介しています。')
   expect(top).toHaveLength(10)
   expect(top[0].poster_url).toBe('/picture.jpg')
   expect(top.every((w) => !w.votes)).toBe(true)
@@ -99,7 +108,7 @@ it('絞り込みと視聴状況はチップで操作する', () => {
     </>,
   )
   expect(html).not.toContain('<select')
-  for (const value of ['作品を見る', '制作会社を検索', '視聴中', 'リセット', '50音順'])
+  for (const value of ['作品を表示', '制作会社を検索', '視聴中', 'リセット', '50音順'])
     expect(html).toContain(value)
 })
 
@@ -130,4 +139,19 @@ it('かなを含むあらすじだけを表示する', () => {
   expect(hasJapaneseSynopsis('東京')).toBe(false)
   expect(hasJapaneseSynopsis('東京で冒険が始まる')).toBe(true)
   expect(hasJapaneseSynopsis('アニメ')).toBe(true)
+})
+
+it('カルーセルに掲載した作品は今期の棚から除外する', () => {
+  const rows = Array.from({ length: 8 }, (_, i) => ({
+    ...first,
+    id: 'show-' + i,
+    poster_url: '/poster-' + i + '.jpg',
+  }))
+  const html = render(<Catalog works={rows} explore={false} />)
+  const [hero, shelf] = html.split('注目の今期アニメ')
+  const featured = [...hero.matchAll(/href="(\/works\/show-\d+)"/g)]
+  expect(featured).toHaveLength(3)
+  const season = shelf.split('</section>')[0]
+  expect(season.match(/class="card"/g)).toHaveLength(5)
+  for (const [, url] of featured) expect(season).not.toContain(url)
 })
