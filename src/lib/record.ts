@@ -1,3 +1,5 @@
+import type { PlatformId } from './platforms'
+
 export const statuses = {
   PLAN_TO_WATCH: '見たい',
   WATCHING: '視聴中',
@@ -32,6 +34,7 @@ export type Profile = {
   followers?: number
   following?: number
   isFollowing?: boolean
+  platforms?: PlatformId[]
 }
 
 export function updateEntry(entry: Entry, change: Entry): Entry {

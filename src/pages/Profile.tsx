@@ -1,6 +1,7 @@
 import { useContext, useState, useEffect, useRef } from 'react'
 import { Account, api, localRows } from '../lib/entries'
 import { avatarColors, wanted, statuses, type Profile, type Row } from '../lib/record'
+import { STREAMING_PLATFORMS, type PlatformId } from '../lib/platforms'
 import type { Item } from '../lib/catalog'
 import { Poster } from '../components/Card'
 
@@ -360,6 +361,47 @@ function EditProfileDialog({
   )
 }
 
+export function PlatformPicker() {
+  const a = useContext(Account)!
+  const selected = a.platforms
+  function toggle(id: PlatformId) {
+    const next = selected.includes(id)
+      ? selected.filter((x) => x !== id)
+      : [...selected, id]
+    a.savePlatforms(next)
+  }
+  return (
+    <section id="platforms" className="platform-card" aria-label="視聴プラットフォーム設定">
+      <div className="platform-head">
+        <h2>視聴プラットフォーム</h2>
+        {selected.length > 0 && <small>{selected.length}件選択中</small>}
+      </div>
+      <p className="platform-note">
+        利用中のサービスを選ぶと作品ページに視聴リンクが表示され、先頭のサービスは作品キービジュアルのタップで直接開けます。
+      </p>
+      <div className="platform-grid" role="group" aria-label="配信サービスを選択">
+        {STREAMING_PLATFORMS.map((p) => {
+          const idx = selected.indexOf(p.id)
+          const active = idx >= 0
+          return (
+            <button
+              key={p.id}
+              type="button"
+              className={'platform-chip' + (active ? ' is-active' : '')}
+              aria-pressed={active}
+              onClick={() => toggle(p.id)}
+            >
+              <span className="plat-dot" style={{ background: p.color }} />
+              <span>{p.name}</span>
+              {idx === 0 && <em className="platform-main-badge">メイン</em>}
+            </button>
+          )
+        })}
+      </div>
+    </section>
+  )
+}
+
 export function MyPage({ works, handle }: { works: Item[]; handle?: string }) {
   const a = useContext(Account)!
   const editRef = useRef<HTMLDialogElement>(null)
@@ -439,6 +481,7 @@ export function MyPage({ works, handle }: { works: Item[]; handle?: string }) {
           <p>視聴記録・マイランキングをどの端末からも同期して共有できます。</p>
           <AuthForm compact onDone={() => {}} />
         </div>
+        <PlatformPicker />
       </section>
     )
   }
@@ -555,6 +598,8 @@ export function MyPage({ works, handle }: { works: Item[]; handle?: string }) {
             </div>
           )}
         </div>
+
+        {!handle && <PlatformPicker />}
 
         {!handle && (
           <div className="tabs profile-tabs">

@@ -1,6 +1,24 @@
 import { createContext, useContext, useEffect, useState, useRef } from 'react'
 import { updateEntry } from './record'
 import type { Entry, Row, Profile } from './record'
+import { sanitizePlatforms, type PlatformId } from './platforms'
+
+const PLATFORMS_KEY = 'animark:platforms'
+function readLocalPlatforms(): PlatformId[] {
+  try {
+    const raw = localStorage.getItem(PLATFORMS_KEY)
+    return raw ? sanitizePlatforms(JSON.parse(raw)) : []
+  } catch {
+    return []
+  }
+}
+function writeLocalPlatforms(list: PlatformId[]) {
+  try {
+    localStorage.setItem(PLATFORMS_KEY, JSON.stringify(list))
+  } catch {
+    /* Storage may be blocked */
+  }
+}
 export function api<T>(path: string): Promise<T>
 export function api(path: string, method: string, data?: unknown): Promise<unknown>
 export async function api(path: string, method = 'GET', data?: unknown): Promise<unknown> {
@@ -33,6 +51,7 @@ export function useAccount() {
   const [user, setUser] = useState<Profile & { provider: string }>()
   const [google, setGoogle] = useState(false)
   const [rows, setRows] = useState<Row[]>([])
+  const [platforms, setPlatforms] = useState<PlatformId[]>(() => readLocalPlatforms())
   const [ready, setReady] = useState(false)
   const [error, setError] = useState('')
   const dialog = useRef<HTMLDialogElement>(null)
@@ -41,6 +60,21 @@ export function useAccount() {
     const me = await api<{ user: typeof user; google: boolean }>('/me')
     setUser(me.user ?? undefined)
     setGoogle(me.google)
+    if (me.user) {
+      const serverPlats = sanitizePlatforms(me.user.platforms)
+      const localPlats = readLocalPlatforms()
+      if (serverPlats.length > 0) {
+        setPlatforms(serverPlats)
+        writeLocalPlatforms(serverPlats)
+      } else if (localPlats.length > 0) {
+        setPlatforms(localPlats)
+        api('/me', 'PATCH', { platforms: localPlats }).catch(() => {})
+      } else {
+        setPlatforms([])
+      }
+    } else {
+      setPlatforms(readLocalPlatforms())
+    }
     if (!me.user) setRows(localRows())
     else {
       try {
@@ -51,6 +85,21 @@ export function useAccount() {
       }
     }
     setReady(true)
+  }
+  async function savePlatforms(next: PlatformId[]) {
+    const clean = sanitizePlatforms(next)
+    setPlatforms(clean)
+    writeLocalPlatforms(clean)
+    if (user) {
+      try {
+        const updated = (await api('/me', 'PATCH', { platforms: clean })) as Profile & {
+          provider: string
+        }
+        setUser(updated)
+      } catch (e) {
+        setError('プラットフォーム設定を保存できませんでした。' + (e instanceof Error ? e.message : ''))
+      }
+    }
   }
   useEffect(() => {
     refresh().catch(() => {
@@ -80,7 +129,20 @@ export function useAccount() {
       busy.current.delete(id)
     }
   }
-  return { rows, user, google, dialog, write, ready, error, setError, setUser, refresh }
+  return {
+    rows,
+    user,
+    google,
+    platforms,
+    savePlatforms,
+    dialog,
+    write,
+    ready,
+    error,
+    setError,
+    setUser,
+    refresh,
+  }
 }
 export const Account = createContext<ReturnType<typeof useAccount> | null>(null)
 export function useEntry(id: string) {

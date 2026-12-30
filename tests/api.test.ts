@@ -186,6 +186,7 @@ it('D1 で参加・複数ユーザーの再評価・削除を検証する', asyn
       displayName: 'きざ社長',
       bio: 'アニメ好き',
       color: '#2563EB',
+      platforms: ['prime', 'netflix', 'danime', 'invalid_id'],
     })
     expect(patched.status).toBe(200)
     expect(await patched.json()).toMatchObject({
@@ -193,6 +194,7 @@ it('D1 で参加・複数ユーザーの再評価・削除を検証する', asyn
       handle: 'kiza_01',
       bio: 'アニメ好き',
       color: '#2563EB',
+      platforms: ['prime', 'netflix', 'danime'],
     })
     expect(
       (
