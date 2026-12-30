@@ -3,7 +3,7 @@ import { Period, Segments, type Filters } from '../components/Period'
 import { Feed } from './Feed'
 import { useContext, useState, useMemo, useRef, type ReactNode } from 'react'
 import { Card, Poster } from '../components/Card'
-import { current, period, label, newest, rank, type Item } from '../lib/catalog'
+import { current, newest, rank, type Item } from '../lib/catalog'
 import { Account, useEntry } from '../lib/entries'
 import { RecordForm } from './Detail'
 
@@ -37,9 +37,6 @@ function Slide({ work: w }: { work: Item }) {
       <a href={'/works/' + encodeURIComponent(w.id)}>
         <Poster work={w} />
         <h1>{w.title_ja}</h1>
-        <p>
-          {period(w)} ・ {w.studio || label(w.media_type)}
-        </p>
       </a>
       <div className="slide-actions">
         <RecordForm state={state} featured />
@@ -169,11 +166,10 @@ export function Home({
             <section className="shelf">
               <div className="heading">
                 <h2>あなたの視聴中・見たい</h2>
-                <a href="/me">一覧 ›</a>
               </div>
               <div className="rail">
                 {mine.slice(0, 12).map((w) => (
-                  <Card key={w.id} work={w} />
+                  <Card key={w.id} work={w} posterOnly />
                 ))}
               </div>
             </section>
@@ -182,39 +178,27 @@ export function Home({
           <section className="shelf">
             <div className="heading">
               <h2>注目の今期アニメ</h2>
-              <button onClick={() => change({ view: tabs[1] })}>すべて見る ›</button>
             </div>
             <div className="rail">
               {season
                 .filter((w) => !features.includes(w))
                 .slice(0, 18)
                 .map((w) => (
-                  <Card key={w.id} work={w} />
+                  <Card key={w.id} work={w} posterOnly />
                 ))}
             </div>
           </section>
           <section className="shelf">
             <div className="heading">
-              <h2>
-                <span className="trim-text">歴代人気・注目</span>ランキング TOP 10
-              </h2>
+              <h2>ランキング TOP 10</h2>
             </div>
-            {!top[0]?.votes && (
-              <small className="note">まだ投票がないため、注目作品を紹介しています。</small>
-            )}
             <div className="rail">
               {top.map((w, i) => (
-                <Card key={w.id} work={w} position={w.votes ? i + 1 : undefined} />
+                <Card key={w.id} work={w} position={w.votes ? i + 1 : undefined} posterOnly />
               ))}
             </div>
           </section>
-          <section className="shelf">
-            <div className="heading">
-              <h2>みんなの記録</h2>
-              <button onClick={() => change({ view: tabs[3] })}>すべて見る ›</button>
-            </div>
-            <Feed items={items} preview />
-          </section>
+          <Feed items={items} preview />
         </>
       ) : view === tabs[3] ? (
         <Feed items={items} />

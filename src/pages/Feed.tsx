@@ -26,9 +26,9 @@ export function Feed({ items, preview = false }: { preview?: boolean; items: Map
       active = false
     }
   }, [attempt])
-  if (data === undefined) return <p>記録を読み込み中…</p>
+  if (data === undefined) return preview ? null : <p>記録を読み込み中…</p>
   if (!data)
-    return (
+    return preview ? null : (
       <button
         onClick={() => {
           set(undefined)
@@ -38,6 +38,7 @@ export function Feed({ items, preview = false }: { preview?: boolean; items: Map
         記録を取得できませんでした。再試行
       </button>
     )
+  if (preview && !data.users.length && !data.reviews.length) return null
   const author = (p: Profile) => (
     <a href={'/u/' + encodeURIComponent(p.handle)}>
       {p.name} @{p.handle} ›
@@ -46,7 +47,7 @@ export function Feed({ items, preview = false }: { preview?: boolean; items: Map
   const title = (id: string) => (
     <a href={'/works/' + encodeURIComponent(id)}>{items.get(id)?.title_ja || '作品を見る'}</a>
   )
-  return (
+  const body = (
     <section className={preview ? 'rail feed-preview' : 'feed'}>
       {!!data.users.length && (
         <>
@@ -82,11 +83,7 @@ export function Feed({ items, preview = false }: { preview?: boolean; items: Map
             </section>
           ))}
         </>
-      ) : preview ? (
-        data.users.length ? null : (
-          <article>まだ公開記録がありません。好きな作品の感想を投稿してみませんか？</article>
-        )
-      ) : (
+      ) : preview ? null : (
         <article>
           <h2>最初の感想を届けてみませんか？</h2>
           <p>好きな作品のひとことレビューが、誰かの次の一本につながります。</p>
@@ -101,5 +98,15 @@ export function Feed({ items, preview = false }: { preview?: boolean; items: Map
         </article>
       )}
     </section>
+  )
+  return preview ? (
+    <section className="shelf">
+      <div className="heading">
+        <h2>みんなの記録</h2>
+      </div>
+      {body}
+    </section>
+  ) : (
+    body
   )
 }

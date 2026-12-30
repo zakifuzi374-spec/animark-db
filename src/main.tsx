@@ -113,18 +113,19 @@ function App() {
         )}
       </main>
       <footer>
-        作品データ Wikidata / Wikipedia (
-        <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>) / AniList /
-        Jikan
-        <p>
-          <a className="tmdb" href="https://www.themoviedb.org/">
-            TMDB
-          </a>{' '}
-          This product uses the TMDB API but is not endorsed or certified by TMDB.
-        </p>
-        <a href="https://github.com/zakifuzi374-spec/animark-db/issues/new">
-          権利者の方へ・削除要請
-        </a>
+        <details className="credit">
+          <summary>出典・権利表記</summary>
+          <p>
+            Wikidata / Wikipedia (
+            <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>) / AniList /
+            Jikan ・{' '}
+            <a className="tmdb" href="https://www.themoviedb.org/">
+              TMDB
+            </a>{' '}
+            This product uses the TMDB API but is not endorsed or certified by TMDB. ・{' '}
+            <a href="https://github.com/zakifuzi374-spec/animark-db/issues/new">削除要請</a>
+          </p>
+        </details>
       </footer>
       <nav className="bottom">{links}</nav>{' '}
     </Account.Provider>

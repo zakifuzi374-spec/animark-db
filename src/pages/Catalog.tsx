@@ -191,7 +191,6 @@ export function Catalog({
                   })
                 }
               >
-                {name === 'ジャンル' && <span aria-hidden>{genreIcons[value] || '◆'} </span>}
                 {label(value)}
               </button>
             )
@@ -205,6 +204,7 @@ export function Catalog({
     .slice(0, 12)
   const filterButton = (
     <button
+      aria-label="絞り込み"
       className={home ? 'filter home-filter' : 'filter'}
       onClick={() => {
         edit({ ...filters, view: '' })
@@ -217,7 +217,7 @@ export function Catalog({
       <svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" strokeWidth="2">
         <path d="M2 7h20M2 17h20M8 3v8M16 13v8" />
       </svg>
-      <span>絞り込み</span>
+      {!home && <span>絞り込み</span>}
     </button>
   )
   return (
@@ -359,21 +359,4 @@ export function Catalog({
       )}
     </>
   )
-}
-
-const genreIcons: Record<string, string> = {
-  Comedy: '☺',
-  Fantasy: '✧',
-  Action: '⚔',
-  'Slice of Life': '☀',
-  Drama: '◐',
-  Romance: '♡',
-  Adventure: '⚑',
-  Supernatural: '☾',
-  'Sci-Fi': '◎',
-  Mystery: '？',
-  Music: '♫',
-  Sports: '◉',
-  Mecha: '⚙',
-  Horror: '☠',
 }
