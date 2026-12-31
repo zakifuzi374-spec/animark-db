@@ -1,6 +1,6 @@
 /* global URL, caches, fetch */
 // Only cache public same-origin app files. Never store API responses or remote artwork.
-const cacheName = 'animark-public-v3'
+const cacheName = 'animark-public-v4'
 globalThis.addEventListener('install', () => {
   globalThis.skipWaiting?.()
 })
