@@ -165,6 +165,37 @@ CREATE TABLE IF NOT EXISTS user_platforms (
   updated_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
 
+-- 8f. Muse 連携トークン（追加・更新専用／削除不可スコープ）
+CREATE TABLE IF NOT EXISTS sync_tokens (
+  id TEXT PRIMARY KEY,
+  user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  provider TEXT NOT NULL DEFAULT 'muse',
+  label TEXT NOT NULL DEFAULT 'Muse',
+  token_hash TEXT NOT NULL UNIQUE,
+  token_prefix TEXT NOT NULL,
+  scope TEXT NOT NULL DEFAULT 'append_only' CHECK (scope = 'append_only'),
+  last_used_at TEXT,
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  revoked_at TEXT
+);
+
+CREATE INDEX IF NOT EXISTS idx_sync_tokens_user ON sync_tokens(user_id, revoked_at);
+
+-- 8g. Muse 同期実行履歴
+CREATE TABLE IF NOT EXISTS sync_runs (
+  id TEXT PRIMARY KEY,
+  user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  provider TEXT NOT NULL DEFAULT 'muse',
+  source TEXT NOT NULL DEFAULT 'muse',
+  added_count INTEGER NOT NULL DEFAULT 0,
+  updated_count INTEGER NOT NULL DEFAULT 0,
+  skipped_count INTEGER NOT NULL DEFAULT 0,
+  unmatched_json TEXT NOT NULL DEFAULT '[]',
+  synced_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE INDEX IF NOT EXISTS idx_sync_runs_user ON sync_runs(user_id, synced_at DESC);
+
 -- 9. ユーザーの視聴管理・評価・レビュー（Clip! / Mark! / ★5.0満点）
 CREATE TABLE IF NOT EXISTS user_entries (
   user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,

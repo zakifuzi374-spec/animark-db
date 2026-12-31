@@ -2,6 +2,7 @@ export type StreamingPlatform = {
   id: 'prime' | 'netflix' | 'danime' | 'dmmtv' | 'unext' | 'abema' | 'disney' | 'hulu'
   name: string
   shortName: string
+  badge: string
   color: string
   match: RegExp
   buildUrl: (query: string) => string
@@ -22,7 +23,8 @@ export const STREAMING_PLATFORMS: readonly StreamingPlatform[] = [
   {
     id: 'prime',
     name: 'Prime Video',
-    shortName: 'Prime Video',
+    shortName: 'Prime',
+    badge: 'P',
     color: '#00A8E1',
     match: /prime|amazon|アマゾン/i,
     buildUrl: (q) => `https://www.amazon.co.jp/s?k=${encodeURIComponent(q)}&i=instant-video`,
@@ -31,6 +33,7 @@ export const STREAMING_PLATFORMS: readonly StreamingPlatform[] = [
     id: 'netflix',
     name: 'Netflix',
     shortName: 'Netflix',
+    badge: 'N',
     color: '#E50914',
     match: /netflix|ネットフリックス/i,
     buildUrl: (q) => `https://www.netflix.com/search?q=${encodeURIComponent(q)}`,
@@ -38,7 +41,8 @@ export const STREAMING_PLATFORMS: readonly StreamingPlatform[] = [
   {
     id: 'danime',
     name: 'dアニメストア',
-    shortName: 'dアニメストア',
+    shortName: 'dアニメ',
+    badge: 'd',
     color: '#EB5528',
     match: /dアニメ|danime/i,
     buildUrl: (q) =>
@@ -48,6 +52,7 @@ export const STREAMING_PLATFORMS: readonly StreamingPlatform[] = [
     id: 'dmmtv',
     name: 'DMM TV',
     shortName: 'DMM TV',
+    badge: 'D',
     color: '#FF3366',
     match: /dmm/i,
     buildUrl: (q) => `https://tv.dmm.com/vod/list/?keyword=${encodeURIComponent(q)}`,
@@ -56,6 +61,7 @@ export const STREAMING_PLATFORMS: readonly StreamingPlatform[] = [
     id: 'unext',
     name: 'U-NEXT',
     shortName: 'U-NEXT',
+    badge: 'U',
     color: '#00B4D8',
     match: /u-?next/i,
     buildUrl: (q) => `https://video.unext.jp/freeword?query=${encodeURIComponent(q)}`,
@@ -64,6 +70,7 @@ export const STREAMING_PLATFORMS: readonly StreamingPlatform[] = [
     id: 'abema',
     name: 'ABEMA',
     shortName: 'ABEMA',
+    badge: 'A',
     color: '#00C853',
     match: /abema|アベマ/i,
     buildUrl: (q) => `https://abema.tv/search?q=${encodeURIComponent(q)}`,
@@ -72,6 +79,7 @@ export const STREAMING_PLATFORMS: readonly StreamingPlatform[] = [
     id: 'disney',
     name: 'Disney+',
     shortName: 'Disney+',
+    badge: 'D+',
     color: '#2563EB',
     match: /disney|ディズニー/i,
     buildUrl: (q) => `https://www.disneyplus.com/ja-jp/search?q=${encodeURIComponent(q)}`,
@@ -80,6 +88,7 @@ export const STREAMING_PLATFORMS: readonly StreamingPlatform[] = [
     id: 'hulu',
     name: 'Hulu',
     shortName: 'Hulu',
+    badge: 'H',
     color: '#1CE783',
     match: /hulu|フールー/i,
     buildUrl: (q) => `https://www.hulu.jp/search?q=${encodeURIComponent(q)}`,

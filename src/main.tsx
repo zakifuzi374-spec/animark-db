@@ -1,4 +1,5 @@
 import { Logo } from './components/Logo'
+import { Onboarding } from './components/Onboarding'
 import { Account, useAccount } from './lib/entries'
 import { Avatar, Login, MyPage } from './pages/Profile'
 import { createRoot } from 'react-dom/client'
@@ -104,6 +105,18 @@ function App() {
         </header>
       )}
       <Login />
+      <Onboarding
+        onGoMuse={() => {
+          if (location.pathname !== '/me') {
+            history.pushState({}, '', '/me#muse')
+            navigate('/me')
+            window.dispatchEvent(new Event('catalogchange'))
+          }
+          setTimeout(() => {
+            document.getElementById('muse-sync')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+          }, 80)
+        }}
+      />
       <main>
         {account.error && (
           <p role="alert">

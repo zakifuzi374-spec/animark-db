@@ -53,6 +53,15 @@ function readFilters() {
   if (!tabs.includes(f.view)) delete f.view
   return f
 }
+const COLS_KEY = 'animark:exploreCols'
+function readCols(): 3 | 4 {
+  try {
+    return localStorage.getItem(COLS_KEY) === '4' ? 4 : 3
+  } catch {
+    return 3
+  }
+}
+
 export function Catalog({
   works,
   explore,
@@ -65,10 +74,19 @@ export function Catalog({
   const previous = typeof history === 'undefined' ? null : history.state
   const sheet = useRef<HTMLDialogElement>(null)
   const [limit, more] = useState<number>(previous?.limit ?? 40)
+  const [cols, setCols] = useState<3 | 4>(readCols)
   const [draft, edit] = useState<Record<string, string> | null>(null)
   const [expanded, expand] = useState(false)
   const [studio, find] = useState('')
   const [filters, set] = useState<Record<string, string>>(readFilters)
+  function chooseCols(next: 3 | 4) {
+    setCols(next)
+    try {
+      localStorage.setItem(COLS_KEY, String(next))
+    } catch {
+      /* Storage may be blocked */
+    }
+  }
   useEffect(() => {
     const url = new URL(location.href)
     for (const [key, name] of Object.entries(params)) {
@@ -205,7 +223,7 @@ export function Catalog({
   const filterButton = (
     <button
       aria-label="絞り込み"
-      className={home ? 'filter home-filter' : 'filter'}
+      className="filter"
       onClick={() => {
         edit({ ...filters, view: '' })
         expand(false)
@@ -217,7 +235,7 @@ export function Catalog({
       <svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" strokeWidth="2">
         <path d="M2 7h20M2 17h20M8 3v8M16 13v8" />
       </svg>
-      {!home && <span>絞り込み</span>}
+      <span>絞り込み</span>
     </button>
   )
   return (
@@ -236,15 +254,16 @@ export function Catalog({
           {filterButton}
         </div>
       )}
-      <dialog
-        className="sheet"
-        aria-label="絞り込み"
-        ref={sheet}
-        onClose={() => edit(null)}
-        onClick={(e) => {
-          if (e.target === e.currentTarget) sheet.current?.close()
-        }}
-      >
+      {!home && (
+        <dialog
+          className="sheet"
+          aria-label="絞り込み"
+          ref={sheet}
+          onClose={() => edit(null)}
+          onClick={(e) => {
+            if (e.target === e.currentTarget) sheet.current?.close()
+          }}
+        >
         <div className="heading">
           <h2>絞り込み</h2>
           <button aria-label="閉じる" onClick={() => sheet.current?.close()}>
@@ -322,6 +341,7 @@ export function Catalog({
           </button>
         </div>
       </dialog>
+      )}
       {home ? (
         <Home
           works={works}
@@ -329,7 +349,6 @@ export function Catalog({
           update={set}
           limit={limit}
           more={more}
-          filterButton={filterButton}
         />
       ) : (
         <>
@@ -341,11 +360,40 @@ export function Catalog({
             ))}
             {active.length > 0 && <button onClick={() => apply({})}>条件をクリア</button>}
           </div>
-          <h2>{results.length.toLocaleString('ja-JP')} 作品</h2>
+          <div className="explore-head">
+            <h2>{results.length.toLocaleString('ja-JP')} 作品</h2>
+            <div className="col-toggle" role="group" aria-label="表示列数">
+              <button
+                type="button"
+                aria-label="3列表示"
+                aria-pressed={cols === 3}
+                onClick={() => chooseCols(3)}
+              >
+                <svg viewBox="0 0 18 18" width="15" height="15" fill="currentColor" aria-hidden="true">
+                  <rect x="1" y="2" width="4" height="14" rx="1" />
+                  <rect x="7" y="2" width="4" height="14" rx="1" />
+                  <rect x="13" y="2" width="4" height="14" rx="1" />
+                </svg>
+              </button>
+              <button
+                type="button"
+                aria-label="4列表示"
+                aria-pressed={cols === 4}
+                onClick={() => chooseCols(4)}
+              >
+                <svg viewBox="0 0 18 18" width="15" height="15" fill="currentColor" aria-hidden="true">
+                  <rect x="1" y="2" width="3" height="14" rx="0.8" />
+                  <rect x="5.3" y="2" width="3" height="14" rx="0.8" />
+                  <rect x="9.6" y="2" width="3" height="14" rx="0.8" />
+                  <rect x="14" y="2" width="3" height="14" rx="0.8" />
+                </svg>
+              </button>
+            </div>
+          </div>
           {!results.length && (
             <p>{tab === '今期' ? '今期の該当作品は未登録です。' : '該当する作品がありません。'}</p>
           )}
-          <div className="posters">
+          <div className="posters" data-cols={cols}>
             {results.slice(0, limit).map((w) => (
               <Card key={w.id} work={w} hint={matchHint(w, term)} />
             ))}

@@ -39,8 +39,14 @@ export function localRows() {
   try {
     for (const key of Object.keys(localStorage)) {
       if (!key.startsWith('animark:')) continue
+      if (
+        key === PLATFORMS_KEY ||
+        key === 'animark:exploreCols' ||
+        key.startsWith('animark:tutorial:')
+      )
+        continue
       const row = JSON.parse(localStorage.getItem(key)!)
-      if (row && typeof row === 'object') rows.push({ ...row, id: key.slice(8) })
+      if (row && typeof row === 'object' && !Array.isArray(row)) rows.push({ ...row, id: key.slice(8) })
     }
   } catch {
     /* Storage may be blocked */
@@ -55,7 +61,28 @@ export function useAccount() {
   const [ready, setReady] = useState(false)
   const [error, setError] = useState('')
   const dialog = useRef<HTMLDialogElement>(null)
+  const tutorial = useRef<HTMLDialogElement>(null)
   const busy = useRef(new Set<string>())
+  function openTutorial() {
+    tutorial.current?.showModal()
+  }
+  function markTutorialSeen(handle?: string) {
+    if (!handle) return
+    try {
+      localStorage.setItem('animark:tutorial:' + handle, '1')
+    } catch {
+      /* Storage may be blocked */
+    }
+  }
+  function maybeShowTutorial(handle?: string) {
+    if (!handle) return
+    try {
+      if (localStorage.getItem('animark:tutorial:' + handle)) return
+    } catch {
+      /* Storage may be blocked */
+    }
+    requestAnimationFrame(() => tutorial.current?.showModal())
+  }
   async function refresh() {
     const me = await api<{ user: typeof user; google: boolean }>('/me')
     setUser(me.user ?? undefined)
@@ -136,6 +163,10 @@ export function useAccount() {
     platforms,
     savePlatforms,
     dialog,
+    tutorial,
+    openTutorial,
+    markTutorialSeen,
+    maybeShowTutorial,
     write,
     ready,
     error,
