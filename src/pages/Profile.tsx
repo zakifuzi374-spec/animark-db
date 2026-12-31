@@ -539,11 +539,11 @@ export function MuseSyncCard() {
       </div>
 
       <div className="muse-visual" aria-hidden="true">
-        <span>📺 履歴・お気に入り</span>
+        <span>📺 配信履歴</span>
         <i>→</i>
-        <span>✦ Muse 毎日監視</span>
+        <span>✦ Muse</span>
         <i>→</i>
-        <span>🅰 自動反映</span>
+        <span>🅰 AniMark</span>
       </div>
 
       {!linked ? (
