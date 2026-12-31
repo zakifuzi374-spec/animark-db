@@ -212,6 +212,141 @@ it('D1 で参加・複数ユーザーの再評価・削除を検証する', asyn
     })
     const unfollowed = await request('/users/first/follow', 'DELETE')
     expect(await unfollowed.json()).toEqual({ following: false, followers: 0 })
+
+    // Muse 連携：追加専用トークン発行・自動マッチ・非破壊マージ・削除完全禁止（403）
+    const specRes = await app.request(origin + '/api/sync/muse/spec', { method: 'GET' }, env)
+    expect(specRes.status).toBe(200)
+    expect(await specRes.json()).toMatchObject({
+      policy: 'append_only_no_delete',
+      deleteAllowed: false,
+      recommendedSchedule: 'daily',
+    })
+
+    const issuedRes = await request('/me/sync/token', 'POST', {})
+    expect(issuedRes.status).toBe(201)
+    const issued = (await issuedRes.json()) as { id: string; token: string; scope: string }
+    expect(issued.token).toMatch(/^amk_/)
+    expect(issued.scope).toBe('append_only')
+
+    // Origin ヘッダなしでも Bearer トークンで DELETE は常に 403（削除禁止）
+    const delForbidden = await app.request(
+      origin + '/api/sync/muse',
+      {
+        method: 'DELETE',
+        headers: { Authorization: 'Bearer ' + issued.token },
+      },
+      env,
+    )
+    expect(delForbidden.status).toBe(403)
+
+    // 先にユーザーが手動で★5.0＆感想＋視聴済を登録しておく
+    expect(
+      (
+        await request('/works/' + sample[0].id + '/entry', 'PUT', {
+          status: 'COMPLETED',
+          mark: true,
+          score: 5,
+          episodes: 28,
+          body: '手書きレビュー保護テスト',
+        })
+      ).status,
+    ).toBe(204)
+
+    // Muse 外部クライアント（Originなし）から履歴＆ブックマークを送信
+    const musePost = await app.request(
+      origin + '/api/sync/muse',
+      {
+        method: 'POST',
+        headers: {
+          Authorization: 'Bearer ' + issued.token,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          source: 'danime',
+          items: [
+            // 既に視聴済の作品を watching 3話で送っても後退・スコア上書きされないこと
+            { title: sample[0].title_ja, kind: 'watching', episodes: 3 },
+            // 新規作品を bookmark として追加
+            { title: sample[1].title_ja, kind: 'bookmark' },
+            // 未登録タイトルは unmatched に記録される
+            { title: '存在しない未登録アニメXYZ', kind: 'history' },
+          ],
+        }),
+      },
+      env,
+    )
+    expect(musePost.status).toBe(200)
+    const museBody = (await musePost.json()) as {
+      ok: boolean
+      policy: string
+      added: number
+      updated: number
+      skipped: number
+      unmatched: string[]
+    }
+    expect(museBody).toMatchObject({
+      ok: true,
+      policy: 'append_only_no_delete',
+      added: 1,
+      updated: 0,
+      skipped: 2,
+      unmatched: ['存在しない未登録アニメXYZ'],
+    })
+
+    // 既存★5.0・レビュー・28話が完全保護され、新規ブックマークが追加されていることを確認
+    const myEntries = (await (await request('/me/entries')).json()) as Array<{
+      id: string
+      status: string
+      score: number | null
+      body: string
+      episodes: number
+      clip: boolean
+    }>
+    expect(myEntries.find((e) => e.id === sample[0].id)).toMatchObject({
+      status: 'COMPLETED',
+      score: 5,
+      body: '手書きレビュー保護テスト',
+      episodes: 28,
+    })
+    expect(myEntries.find((e) => e.id === sample[1].id)).toMatchObject({
+      status: 'PLAN_TO_WATCH',
+      clip: true,
+    })
+
+    // 同期ステータス＆履歴の確認とトークン失効
+    const syncStatus = (await (await request('/me/sync')).json()) as {
+      token: { id: string } | null
+      runs: Array<{ source: string; added: number }>
+      totals: { added: number }
+    }
+    expect(syncStatus.token?.id).toBe(issued.id)
+    expect(syncStatus.runs[0]).toMatchObject({ source: 'danime', added: 1 })
+    expect(syncStatus.totals.added).toBe(1)
+
+    // 読み取り専用同期一覧 API の確認
+    const syncEntriesRes = await app.request(
+      origin + '/api/sync/muse/entries',
+      { headers: { Authorization: 'Bearer ' + issued.token } },
+      env,
+    )
+    expect(syncEntriesRes.status).toBe(200)
+    expect(((await syncEntriesRes.json()) as { entries: unknown[] }).entries).toHaveLength(2)
+
+    // トークン失効後は 401
+    expect((await request('/me/sync/token/' + issued.id, 'DELETE')).status).toBe(204)
+    const afterRevoke = await app.request(
+      origin + '/api/sync/muse',
+      {
+        method: 'POST',
+        headers: {
+          Authorization: 'Bearer ' + issued.token,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ items: [{ title: sample[1].title_ja, kind: 'completed' }] }),
+      },
+      env,
+    )
+    expect(afterRevoke.status).toBe(401)
   } finally {
     vi.unstubAllGlobals()
     await mf.dispose()

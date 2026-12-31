@@ -6,6 +6,12 @@ import { avatarColors, statuses, type Entry } from '../../src/lib/record'
 import { sanitizePlatforms, type PlatformId } from '../../src/lib/platforms'
 import type { Item } from '../../src/lib/catalog'
 import { rankingUpdate } from '../../src/lib/ranking'
+import {
+  matchMuseWork,
+  mergeMuseEntry,
+  normalizeMuseKind,
+  type StoredEntryRow,
+} from '../../src/lib/muse-match'
 
 type Env = {
   Bindings: {
@@ -112,6 +118,35 @@ async function ensureTables(db: D1Database) {
         updated_at TEXT NOT NULL DEFAULT (datetime('now'))
       )`,
     ),
+    db.prepare(
+      `CREATE TABLE IF NOT EXISTS sync_tokens (
+        id TEXT PRIMARY KEY,
+        user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        provider TEXT NOT NULL DEFAULT 'muse',
+        label TEXT NOT NULL DEFAULT 'Muse',
+        token_hash TEXT NOT NULL UNIQUE,
+        token_prefix TEXT NOT NULL,
+        scope TEXT NOT NULL DEFAULT 'append_only',
+        last_used_at TEXT,
+        created_at TEXT NOT NULL DEFAULT (datetime('now')),
+        revoked_at TEXT
+      )`,
+    ),
+    db.prepare(`CREATE INDEX IF NOT EXISTS idx_sync_tokens_user ON sync_tokens(user_id, revoked_at)`),
+    db.prepare(
+      `CREATE TABLE IF NOT EXISTS sync_runs (
+        id TEXT PRIMARY KEY,
+        user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        provider TEXT NOT NULL DEFAULT 'muse',
+        source TEXT NOT NULL DEFAULT 'muse',
+        added_count INTEGER NOT NULL DEFAULT 0,
+        updated_count INTEGER NOT NULL DEFAULT 0,
+        skipped_count INTEGER NOT NULL DEFAULT 0,
+        unmatched_json TEXT NOT NULL DEFAULT '[]',
+        synced_at TEXT NOT NULL DEFAULT (datetime('now'))
+      )`,
+    ),
+    db.prepare(`CREATE INDEX IF NOT EXISTS idx_sync_runs_user ON sync_runs(user_id, synced_at DESC)`),
   ])
   booted.add(db)
 }
@@ -172,7 +207,12 @@ const limits = new Map<string, number>()
 let minute = 0
 app.use('*', async (c, next) => {
   c.header('Cache-Control', 'no-store')
-  if (c.req.method !== 'GET' && c.req.header('Origin') !== new URL(c.req.url).origin)
+  const isExternalSync = c.req.path.startsWith('/api/sync/')
+  if (
+    !isExternalSync &&
+    c.req.method !== 'GET' &&
+    c.req.header('Origin') !== new URL(c.req.url).origin
+  )
     return c.json({ error: 'Origin' }, 403)
   const now = Math.floor(Date.now() / 60000)
   if (now !== minute) {
@@ -190,7 +230,11 @@ app.use('*', async (c, next) => {
   limits.set(key, count)
   await next()
 })
-app.use('*', bodyLimit({ maxSize: 32768 }))
+app.use('/sync/*', bodyLimit({ maxSize: 262144 }))
+app.use('*', async (c, next) => {
+  if (c.req.path.startsWith('/api/sync/')) return next()
+  return bodyLimit({ maxSize: 32768 })(c, next)
+})
 app.get('/health', async (c) => {
   try {
     await c.env.DB.prepare('SELECT 1').first()
@@ -516,6 +560,224 @@ app.get('/works/:id/live', async (c) => {
     reviews: reviews.results.map((r) => ({ ...r, spoiler: !!r.spoiler })),
   })
 })
+async function syncTokenAuth(c: C) {
+  const header = c.req.header('Authorization') ?? ''
+  const match = header.match(/^Bearer\s+(amk_[A-Za-z0-9_-]{20,128})$/)
+  if (!match) return null
+  await ensureTables(c.env.DB)
+  const row = await c.env.DB.prepare(
+    `SELECT id, user_id, scope FROM sync_tokens WHERE token_hash = ? AND revoked_at IS NULL`,
+  )
+    .bind(await digest(match[1]))
+    .first<{ id: string; user_id: string; scope: string }>()
+  if (!row || row.scope !== 'append_only') return null
+  return row
+}
+
+app.get('/sync/muse/spec', (c) => {
+  const origin = new URL(c.req.url).origin
+  return c.json({
+    name: 'AniMark Muse Sync API',
+    version: '1.0',
+    policy: 'append_only_no_delete',
+    deleteAllowed: false,
+    recommendedSchedule: 'daily',
+    auth: { type: 'bearer', header: 'Authorization: Bearer amk_...' },
+    endpoints: {
+      ingest: {
+        method: 'POST',
+        url: origin + '/api/sync/muse',
+        body: {
+          source: 'prime | netflix | danime | dmmtv | unext | abema | disney | hulu | bookmark | muse',
+          items: [
+            {
+              title: '葬送のフリーレン',
+              workId: 'optional-animark-work-id',
+              kind: 'history | watching | bookmark | favorite | completed',
+              episodes: 12,
+            },
+          ],
+        },
+        maxItemsPerRequest: 200,
+      },
+      readEntries: {
+        method: 'GET',
+        url: origin + '/api/sync/muse/entries',
+      },
+    },
+    guarantees: [
+      '既存レコードの削除はシステムレベルで禁止（DELETE は常に 403）',
+      '既存の★評価・レビュー本文・ネタバレ設定は一切上書きしない',
+      '視聴ステータスは前進のみ（見たい → 視聴中 → 視聴済）で後退させない',
+      '視聴話数は増加方向のみ反映する',
+    ],
+  })
+})
+
+app.delete('/sync/*', (c) =>
+  c.json({ error: 'Muse連携では削除操作は禁止されています（追加・更新のみ）' }, 403),
+)
+
+app.get('/sync/muse/entries', async (c) => {
+  const auth = await syncTokenAuth(c)
+  if (!auth) return c.json({ error: '連携トークンが無効です' }, 401)
+  const rows = await c.env.DB.prepare(
+    `SELECT work_id AS id, status, is_clipped AS clip, is_marked AS mark, watched_episodes AS episodes, score
+     FROM user_entries WHERE user_id = ? ORDER BY updated_at DESC`,
+  )
+    .bind(auth.user_id)
+    .all()
+  return c.json({
+    policy: 'append_only_no_delete',
+    entries: rows.results.map((r) => ({ ...r, clip: !!r.clip, mark: !!r.mark })),
+  })
+})
+
+app.post('/sync/muse', async (c) => {
+  const auth = await syncTokenAuth(c)
+  if (!auth) return c.json({ error: '連携トークンが無効です' }, 401)
+  const data = await input(c)
+  const rawItems = Array.isArray(data?.items) ? data.items : null
+  if (!rawItems || rawItems.length === 0)
+    return c.json({ error: 'items 配列を1件以上指定してください' }, 400)
+  if (rawItems.length > 200)
+    return c.json({ error: '1回の同期は最大200件までです' }, 400)
+
+  const source =
+    typeof data?.source === 'string' && data.source.trim()
+      ? plain(data.source).slice(0, 40)
+      : 'muse'
+
+  const asset = await c.env.ASSETS.fetch(new URL('/data/index-lite.json', c.req.url).href)
+  if (!asset.ok) return c.json({ error: 'catalog' }, 503)
+  const catalog = (await asset.json()) as Item[]
+
+  const db = c.env.DB
+  const existingRows = await db
+    .prepare(
+      `SELECT work_id, status, is_clipped, is_marked, watched_episodes, score, review_body, has_spoiler
+       FROM user_entries WHERE user_id = ?`,
+    )
+    .bind(auth.user_id)
+    .all<StoredEntryRow & { work_id: string }>()
+  const existingMap = new Map<string, StoredEntryRow>(
+    existingRows.results.map((r) => [
+      r.work_id,
+      {
+        status: r.status,
+        is_clipped: r.is_clipped,
+        is_marked: r.is_marked,
+        watched_episodes: r.watched_episodes,
+        score: r.score,
+        review_body: r.review_body,
+        has_spoiler: r.has_spoiler,
+      },
+    ]),
+  )
+
+  let added = 0
+  let updated = 0
+  let skipped = 0
+  const unmatched: string[] = []
+  const batch: D1PreparedStatement[] = []
+  const touchedWorkIds = new Set<string>()
+
+  for (const raw of rawItems) {
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+      skipped++
+      continue
+    }
+    const obj = raw as Record<string, unknown>
+    const workId = typeof obj.workId === 'string' ? obj.workId.trim() : undefined
+    const title = typeof obj.title === 'string' ? obj.title.trim() : undefined
+    if (!workId && !title) {
+      skipped++
+      continue
+    }
+    const matched = matchMuseWork({ workId, title }, catalog)
+    if (!matched) {
+      if (title && unmatched.length < 50 && !unmatched.includes(title)) unmatched.push(title)
+      skipped++
+      continue
+    }
+    const kind = normalizeMuseKind(obj.kind)
+    const episodes = typeof obj.episodes === 'number' ? obj.episodes : undefined
+    const prev = existingMap.get(matched.id) ?? null
+    const merged = mergeMuseEntry(prev, kind, episodes)
+    existingMap.set(matched.id, merged.next)
+    if (!merged.changed) {
+      skipped++
+      continue
+    }
+    if (merged.created) added++
+    else updated++
+
+    if (!touchedWorkIds.has(matched.id)) {
+      touchedWorkIds.add(matched.id)
+      batch.push(
+        db
+          .prepare('INSERT OR IGNORE INTO works(id,title_ja,media_type,season_year) VALUES(?,?,?,?)')
+          .bind(matched.id, matched.title_ja, matched.media_type, matched.year),
+      )
+    }
+    batch.push(
+      db
+        .prepare(
+          `INSERT INTO user_entries(user_id,work_id,status,is_clipped,is_marked,watched_episodes,score,review_body,has_spoiler)
+           VALUES(?,?,?,?,?,?,?,?,?)
+           ON CONFLICT(user_id,work_id) DO UPDATE SET
+             status=excluded.status,
+             is_clipped=excluded.is_clipped,
+             is_marked=excluded.is_marked,
+             watched_episodes=excluded.watched_episodes,
+             updated_at=datetime('now')`,
+        )
+        .bind(
+          auth.user_id,
+          matched.id,
+          merged.next.status,
+          merged.next.is_clipped,
+          merged.next.is_marked,
+          merged.next.watched_episodes,
+          merged.next.score,
+          merged.next.review_body,
+          merged.next.has_spoiler,
+        ),
+    )
+  }
+
+  for (const wid of touchedWorkIds) {
+    batch.push(db.prepare(rankingUpdate).bind(wid, wid))
+  }
+
+  const runId = uuid()
+  const syncedAt = new Date().toISOString()
+  batch.push(
+    db
+      .prepare(`UPDATE sync_tokens SET last_used_at = datetime('now') WHERE id = ?`)
+      .bind(auth.id),
+    db
+      .prepare(
+        `INSERT INTO sync_runs(id,user_id,provider,source,added_count,updated_count,skipped_count,unmatched_json,synced_at)
+         VALUES(?,?,'muse',?,?,?,?,?,?)`,
+      )
+      .bind(runId, auth.user_id, source, added, updated, skipped, JSON.stringify(unmatched), syncedAt),
+  )
+
+  if (batch.length) await db.batch(batch)
+  return c.json({
+    ok: true,
+    policy: 'append_only_no_delete',
+    runId,
+    source,
+    added,
+    updated,
+    skipped,
+    unmatched,
+    syncedAt,
+  })
+})
+
 app.use('*', async (c, next) => {
   const user = await sessionUser(c)
   if (c.req.path === '/api/me' && c.req.method === 'GET') return c.json({ user, google: google(c) })
@@ -663,6 +925,123 @@ app.post('/auth/logout', async (c) => {
   deleteCookie(c, sid, cookie)
   return c.body(null, 204)
 })
+app.get('/me/sync', async (c) => {
+  const db = c.env.DB
+  await ensureTables(db)
+  const uid = c.get('uid')
+  const [tokenRow, runsRes, totalsRow] = await db.batch([
+    db
+      .prepare(
+        `SELECT id, label, token_prefix AS prefix, scope, last_used_at AS lastUsedAt, created_at AS createdAt
+         FROM sync_tokens WHERE user_id = ? AND provider = 'muse' AND revoked_at IS NULL
+         ORDER BY created_at DESC LIMIT 1`,
+      )
+      .bind(uid),
+    db
+      .prepare(
+        `SELECT id, source, added_count AS added, updated_count AS updated, skipped_count AS skipped, unmatched_json, synced_at AS syncedAt
+         FROM sync_runs WHERE user_id = ? AND provider = 'muse'
+         ORDER BY synced_at DESC LIMIT 10`,
+      )
+      .bind(uid),
+    db
+      .prepare(
+        `SELECT coalesce(sum(added_count), 0) AS added, coalesce(sum(updated_count), 0) AS updated, count(*) AS runs
+         FROM sync_runs WHERE user_id = ? AND provider = 'muse'`,
+      )
+      .bind(uid),
+  ])
+  const runs = (
+    runsRes.results as Array<{
+      id: string
+      source: string
+      added: number
+      updated: number
+      skipped: number
+      unmatched_json: string
+      syncedAt: string
+    }>
+  ).map((r) => {
+    let unmatched: string[] = []
+    try {
+      const parsed = JSON.parse(r.unmatched_json)
+      if (Array.isArray(parsed)) unmatched = parsed.filter((x): x is string => typeof x === 'string')
+    } catch {
+      /* ignore */
+    }
+    return {
+      id: r.id,
+      source: r.source,
+      added: r.added,
+      updated: r.updated,
+      skipped: r.skipped,
+      unmatched,
+      syncedAt: r.syncedAt,
+    }
+  })
+  const totals = (totalsRow.results[0] as { added: number; updated: number; runs: number } | undefined) ?? {
+    added: 0,
+    updated: 0,
+    runs: 0,
+  }
+  return c.json({
+    policy: 'append_only_no_delete',
+    token: tokenRow.results[0] ?? null,
+    runs,
+    totals,
+  })
+})
+
+app.post('/me/sync/token', async (c) => {
+  const db = c.env.DB
+  await ensureTables(db)
+  const uid = c.get('uid')
+  const rawBytes = crypto.getRandomValues(new Uint8Array(32))
+  const rawToken = 'amk_' + toBase64Url(rawBytes)
+  const id = uuid()
+  const prefix = rawToken.slice(0, 12) + '…'
+  await db.batch([
+    db
+      .prepare(
+        `UPDATE sync_tokens SET revoked_at = datetime('now')
+         WHERE user_id = ? AND provider = 'muse' AND revoked_at IS NULL`,
+      )
+      .bind(uid),
+    db
+      .prepare(
+        `INSERT INTO sync_tokens(id,user_id,provider,label,token_hash,token_prefix,scope)
+         VALUES(?,?,'muse','Muse',?,?,'append_only')`,
+      )
+      .bind(id, uid, await digest(rawToken), prefix),
+  ])
+  return c.json(
+    {
+      id,
+      label: 'Muse',
+      prefix,
+      scope: 'append_only',
+      policy: 'append_only_no_delete',
+      token: rawToken,
+      createdAt: new Date().toISOString(),
+    },
+    201,
+  )
+})
+
+app.delete('/me/sync/token/:id', async (c) => {
+  const db = c.env.DB
+  await ensureTables(db)
+  const uid = c.get('uid')
+  const id = c.req.param('id')
+  await db
+    .prepare(
+      `UPDATE sync_tokens SET revoked_at = datetime('now') WHERE id = ? AND user_id = ? AND revoked_at IS NULL`,
+    )
+    .bind(id, uid)
+    .run()
+  return c.body(null, 204)
+})
+
 app.get('/me/entries', async (c) => {
   const rows = await c.env.DB.prepare(
     `SELECT work_id AS id,status,is_clipped AS clip,is_marked AS mark,watched_episodes AS episodes,score,coalesce(review_body,'') AS body,has_spoiler AS spoiler FROM user_entries WHERE user_id=? ORDER BY updated_at DESC`,

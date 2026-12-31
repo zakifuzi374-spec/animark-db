@@ -1,7 +1,7 @@
 import { wanted } from '../lib/record'
 import { Period, Segments, type Filters } from '../components/Period'
 import { Feed } from './Feed'
-import { useContext, useState, useMemo, useRef, type ReactNode } from 'react'
+import { useContext, useState, useMemo, useRef } from 'react'
 import { Card, Poster } from '../components/Card'
 import { current, newest, rank, type Item } from '../lib/catalog'
 import { Account, useEntry } from '../lib/entries'
@@ -112,14 +112,12 @@ export function Home({
   update,
   limit,
   more,
-  filterButton,
 }: {
   works: Item[]
   filters: Filters
   update: (f: Filters) => void
   limit: number
   more: (n: number) => void
-  filterButton?: ReactNode
 }) {
   const account = useContext(Account)
   const { items, picks, features, top, season, shelves } = useMemo(() => {
@@ -208,7 +206,6 @@ export function Home({
     <>
       <div className="home-bar">
         <Segments name="ホーム" values={tabs} value={view} choose={(view) => change({ view })} />
-        {filterButton}
       </div>
       <div key={view} className="view-stage">
         {view === tabs[0] ? (

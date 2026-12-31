@@ -155,6 +155,18 @@ it('カルーセルに掲載した作品は今期の棚から除外する', () =
   for (const [, url] of featured) expect(season).not.toContain(url)
 })
 
+it('ホームには絞り込みボタンを置かず、探すページに3列・4列切替と絞り込みを置く', () => {
+  const homeHtml = render(<Catalog works={works} explore={false} />)
+  expect(homeHtml).not.toContain('class="home-filter"')
+  expect(homeHtml).not.toContain('aria-label="絞り込み"')
+
+  const exploreHtml = render(<Catalog works={works} explore />)
+  expect(exploreHtml).toContain('aria-label="絞り込み"')
+  expect(exploreHtml).toContain('aria-label="3列表示"')
+  expect(exploreHtml).toContain('aria-label="4列表示"')
+  expect(exploreHtml).toContain('data-cols="3"')
+})
+
 it('タイトルロゴ入りKVがあるカードは下の題名を省きアクセシビリティ名だけ残す', () => {
   const withLogo = render(
     <Card work={{ ...first, poster_url: '/ja-logo.jpg', poster_logo: true, votes: 0 }} />,
